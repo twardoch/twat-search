@@ -189,7 +189,12 @@ build-backend = 'hatchling.build' # Specifies Hatchling as the build backend
 # how to handle versioning.
 #------------------------------------------------------------------------------
 [tool.hatch.build]
-exclude = ["**/__pycache__", "**/.pytest_cache", "**/.mypy_cache"]
+exclude = [
+    "**/__pycache__", "**/.pytest_cache", "**/.mypy_cache",
+    "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md",
+    "GEMINI.md", "copilot-instructions.md", ".cursorrules", ".cursor/rules/",
+    ".specstory/", "ruvector.db*",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ['src/twat_search'] # Includes src/twat_search directory in the wheel

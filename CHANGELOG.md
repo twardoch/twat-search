@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased Changes
 
+### Fixed
+- Excluded coding-agent instructions and local session files from wheels and source distributions.
+- Ignored local coding-agent session files in Git.
+
 ### Added
 - Added an OpenAI-compatible LLM helper that posts chat completion requests for opt-in query rewriting without adding a new SDK dependency.
 - Added LLM query-rewrite and result-rerank configuration for feature flags, temperature, token limit, and custom system prompts.
