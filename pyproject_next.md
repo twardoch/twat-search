@@ -1,7 +1,6 @@
-TASK WAS: 
+TASK WAS:
 
-Carefully and critically analyze thia pyproject.toml in-depth. Suggest modern (as of 2025) improvements, corrections, enhancements, additions, using TOML snippets annotated with comments. 
-
+Carefully and critically analyze thia pyproject.toml in-depth. Suggest modern (as of 2025) improvements, corrections, enhancements, additions, using TOML snippets annotated with comments.
 
 ```toml
 #==============================================================================
@@ -668,14 +667,14 @@ exclude_lines = [
 ### 1.3. Summary of Improvements
 
 1. **Updated Python Version**: Changed `requires-python` to `>=3.11` to ensure compatibility with the latest stable Python version.
-2. **Added Keywords**: Included relevant keywords for better discoverability on PyPI.
-3. **Updated Classifiers**: Added classifiers for license, intended audience, and topic.
-4. **Dependency Updates**: Updated dependencies to their latest versions and added `lxml` for better HTML parsing performance.
-5. **Added Black**: Included Black for code formatting to ensure consistent code style.
-6. **Updated Test Dependencies**: Added `pytest-mock` for mocking in tests.
-7. **Updated Python Versions in Matrix**: Updated the Python versions in the test matrix to the latest stable versions.
-8. **Added Black to Linting Scripts**: Included Black in the linting and formatting scripts for consistent code style.
-9. **Updated Ruff Configuration**: Updated the target Python version and added Black to the linting and formatting scripts.
+1. **Added Keywords**: Included relevant keywords for better discoverability on PyPI.
+1. **Updated Classifiers**: Added classifiers for license, intended audience, and topic.
+1. **Dependency Updates**: Updated dependencies to their latest versions and added `lxml` for better HTML parsing performance.
+1. **Added Black**: Included Black for code formatting to ensure consistent code style.
+1. **Updated Test Dependencies**: Added `pytest-mock` for mocking in tests.
+1. **Updated Python Versions in Matrix**: Updated the Python versions in the test matrix to the latest stable versions.
+1. **Added Black to Linting Scripts**: Included Black in the linting and formatting scripts for consistent code style.
+1. **Updated Ruff Configuration**: Updated the target Python version and added Black to the linting and formatting scripts.
 
 These improvements ensure that the `pyproject.toml` file is up-to-date with modern practices and tools, enhancing the overall quality and maintainability of the project.
 
@@ -683,11 +682,12 @@ These improvements ensure that the `pyproject.toml` file is up-to-date with mode
 
 Below is an in‐depth analysis with suggestions for modernizing the configuration in your pyproject.toml. In 2025, best practices emphasize clarity, centralization of metadata, explicit versioning, and leveraging dynamic metadata features along with robust environment and tool configurations. Below are some areas of improvement along with annotated TOML snippets.
 
----
+______________________________________________________________________
 
 ## 2. Project Metadata Enhancements
 
 **Issues & Suggestions:**
+
 - **Add a Homepage and Changelog URL:** It’s now common to include URLs for documentation, source, bug tracker, and even a changelog.
 - **Use Standardized License Expressions:** PEP 639 recommends using an SPDX expression and providing a license file.
 - **Enrich Classifiers:** Include OS‐independent classifiers and update Python version classifiers if supporting newer versions.
@@ -721,14 +721,15 @@ Source = "https://github.com/twardoch/twat-search"
 Changelog = "https://github.com/twardoch/twat-search/blob/main/CHANGELOG.md"
 ```
 
-*Comments:*  
+*Comments:*\
 This block centralizes your metadata using PEP 621. It adds extra URLs (including a changelog) and clarifies the README’s content-type. (citeturn0search7, citeturn0search19)
 
----
+______________________________________________________________________
 
 ## 3. Dependencies & Optional Dependencies
 
 **Issues & Suggestions:**
+
 - **Version Consistency:** Align dependency versions in both [project.dependencies] and development groups.
 - **Dependency Groups:** Modern practice recommends grouping dependencies (e.g., "dev", "test", "docs").
 - **Optional Dependencies:** Organize search backend extras into clearly named groups.
@@ -788,15 +789,16 @@ all = [
 ]
 ```
 
-*Comments:*  
+*Comments:*\
 By grouping dependencies and aligning version constraints, you ensure consistency across different environments. This approach is common in modern Python projects (citeturn0search5).
 
----
+______________________________________________________________________
 
 ## 4. Build System Configuration & Hatch Integration
 
 **Issues & Suggestions:**
-- **Modern Build Backends:** Using Hatchling is a modern choice.  
+
+- **Modern Build Backends:** Using Hatchling is a modern choice.
 - **Dynamic Metadata:** Consider leveraging Hatch’s dynamic metadata hook to update version information automatically.
 - **Configuration Separation:** If you use Hatch exclusively, you might place Hatch-specific options in [tool.hatch].
 
@@ -826,14 +828,15 @@ allow-direct-references = true  # Allow for local dependency references
 # path = "hatch_build.py"  # Uncomment and adjust if using a custom hook
 ```
 
-*Comments:*  
+*Comments:*\
 This section sets up Hatch as your build backend with VCS-based dynamic versioning. It also reserves space for a custom metadata hook if you need more dynamic behavior (citeturn0search8).
 
----
+______________________________________________________________________
 
 ## 5. Development Environments & Scripts
 
 **Issues & Suggestions:**
+
 - **Matrix Testing:** Use matrix configuration to test against multiple Python versions.
 - **Unified Script Definitions:** Ensure scripts are clearly defined and consistent across environments.
 
@@ -868,14 +871,15 @@ bench = "pytest -v -p no:briefcase tests/test_benchmark.py --benchmark-only"
 bench-save = "pytest -v -p no:briefcase tests/test_benchmark.py --benchmark-only --benchmark-json=benchmark/results.json"
 ```
 
-*Comments:*  
+*Comments:*\
 This snippet shows how to define both the default and test environments, including a matrix for Python versions to ensure compatibility. It also centralizes test-related commands, a modern practice for CI/CD integration (citeturn0search16).
 
----
+______________________________________________________________________
 
 ## 6. Code Quality & Coverage Configuration
 
 **Issues & Suggestions:**
+
 - **Linting and Formatting:** Update ruff configuration to use target versions that match the supported Python versions.
 - **Coverage Configuration:** Ensure that branch coverage and path mappings are precise and updated.
 
@@ -923,23 +927,23 @@ exclude_lines = [
 ]
 ```
 
-*Comments:*  
+*Comments:*\
 Updating linting and coverage settings is essential to catch issues early. Consider revising the target-version as your codebase evolves, and ensure that your exclude patterns are still relevant. (citeturn0search15)
 
----
+______________________________________________________________________
 
 ## 7. Additional Best Practices
 
-- **Dynamic vs. Static Metadata:**  
+- **Dynamic vs. Static Metadata:**\
   Use the `dynamic` field in [project] to list keys (e.g., "version") that will be provided at build time if you choose to automate version management.
 
-- **Documentation and Changelog:**  
+- **Documentation and Changelog:**\
   Keep a CHANGELOG.md file and reference it in the [project.urls] to ease maintenance.
 
-- **Consistent Environment Management:**  
+- **Consistent Environment Management:**\
   If you use Hatch for environments, consider using separate files (or a separate section) for project-wide settings versus environment-specific settings. This can be achieved by using dotted keys in [tool.hatch] for brevity.
 
----
+______________________________________________________________________
 
 By applying these improvements, your pyproject.toml will be more robust, maintainable, and aligned with the state of the art in Python packaging as of 2025. These enhancements not only simplify local development and CI/CD workflows but also ensure that your project metadata and dependencies are clearly defined for users and tools alike.
 
@@ -954,11 +958,11 @@ After carefully analyzing the provided pyproject.toml file for the twat-search p
 ## 8. Thought Process
 
 1. The file is well-organized with clear sections and comprehensive comments
-2. It uses Hatch as the build backend, which is a modern choice
-3. The Python version requirements and dependencies are specified
-4. There are comprehensive optional dependencies for different search backends
-5. Development environments and tooling are well-configured
-6. Several areas could be improved based on the latest standards and practices
+1. It uses Hatch as the build backend, which is a modern choice
+1. The Python version requirements and dependencies are specified
+1. There are comprehensive optional dependencies for different search backends
+1. Development environments and tooling are well-configured
+1. Several areas could be improved based on the latest standards and practices
 
 ## 9. Key Improvements to Consider
 
@@ -1157,12 +1161,12 @@ build = "sphinx-build -b html docs/source docs/build"
 The suggested improvements to the pyproject.toml file focus on:
 
 1. **Modernizing metadata**: Using the latest PEP 639 license format and adding more descriptive keywords and URLs
-2. **Dependency management**: Adding version constraints to prevent breaking changes
-3. **Build system**: Updating build tools to latest versions and enabling reproducible builds
-4. **Development tools**: Adding newer testing frameworks and security auditing tools
-5. **Code quality**: Enhancing linting and type checking configurations
-6. **Documentation**: Adding tools for generating comprehensive documentation
-7. **CI/CD integration**: Adding specific configurations for continuous integration
+1. **Dependency management**: Adding version constraints to prevent breaking changes
+1. **Build system**: Updating build tools to latest versions and enabling reproducible builds
+1. **Development tools**: Adding newer testing frameworks and security auditing tools
+1. **Code quality**: Enhancing linting and type checking configurations
+1. **Documentation**: Adding tools for generating comprehensive documentation
+1. **CI/CD integration**: Adding specific configurations for continuous integration
 
 These changes will help ensure the package is more maintainable, secure, and follows the latest Python packaging best practices as of 2025. The improvements also make the package more discoverable on PyPI and provide better guidance for contributors.
 
@@ -1619,30 +1623,37 @@ exclude_lines = [
 ### 10.2. Grok
 
 ### 10.3. Key Points
+
 - It seems likely that the pyproject.toml file for twat-search is well-structured but can be enhanced for 2025 standards.
 - Research suggests adding support for Python 3.13, updating search backend libraries, and reviewing code quality tools.
 - The evidence leans toward replacing scraping libraries with official APIs for legal and reliability reasons.
 
 ### 10.4. Updated Classifiers
+
 Given it's March 2025, Python 3.13 is likely released. Add it to the classifiers for broader compatibility:
+
 - Update the classifiers to include 'Programming Language :: Python :: 3.13'.
 
 ### 10.5. Optional Dependencies Enhancements
+
 Modernize search backends by:
+
 - Adding 'brave-search-python-client' for Brave search integration.
 - Replacing 'scrape-bing' with 'azure-cognitiveservices-search-websearch' for official Bing API access.
 - Including 'perplexity_search' for Perplexity AI, enhancing search capabilities.
 
 ### 10.6. Code Quality Review
+
 Ensure the Ruff configuration aligns with 2025 best practices, checking for new rules to maintain code quality.
 
----
+______________________________________________________________________
 
 ### 10.7. Survey Note: In-Depth Analysis and Recommendations for pyproject.toml
 
 The pyproject.toml file for the twat-search package, a web search plugin for the twat framework, is analyzed here for modern improvements as of March 6, 2025. This note provides a comprehensive review, suggesting enhancements, corrections, and additions based on current Python packaging and development standards.
 
 #### 10.7.1. Project Metadata Analysis
+
 The project section includes core metadata like name, description, and dependencies, which are standard. The `requires-python = '>=3.10'` covers Python 3.10 to 3.12, as listed in classifiers. Given it's 2025, and assuming Python 3.13 was released in October 2024, it's recommended to update the classifiers to include 'Programming Language :: Python :: 3.13' for broader compatibility. The keywords list is empty, which could be improved for PyPI discoverability; consider adding terms like "web search," "plugin," and "twat framework."
 
 - **Suggestion:** Update classifiers:
@@ -1661,26 +1672,31 @@ The project section includes core metadata like name, description, and dependenc
   ```
 
 #### 10.7.2. Dependencies Review
+
 Core dependencies include 'twat>=1.8.1', 'pydantic>=2.10.6', 'httpx>=0.28.1', and others, which seem appropriate. Given it's 2025, ensure these libraries are still maintained; for instance, pydantic might have a version 3 by now, but the '>=2.10.6' specification allows for updates. Notably, both 'httpx' (async) and 'requests' (sync) are included, which is fine for mixed operations, but consider favoring 'httpx' for async-first designs in 2025, given performance trends.
 
 Optional dependencies are well-organized, with groups like 'test', 'dev', and search backends. The 'all' group combines dependencies, which is good for comprehensive installations.
 
 #### 10.7.3. Search Backend Enhancements
+
 Several search backends have placeholders or scraping libraries, which may not be ideal in 2025 due to legal and reliability concerns. Here are specific updates:
 
 - **Brave Search:** Currently empty; add 'brave-search-python-client', likely version 0.2.22 or later, for official API access ([Brave Search Python Client](https://github.com/brave-search-python-client)).
+
   ```toml
   [project.optional-dependencies]
   brave = ["brave-search-python-client"]
   ```
 
 - **Bing Search:** Uses 'scrape-bing>=0.1.2.1', which is a scraping library. Replace with 'azure-cognitiveservices-search-websearch' for official Bing Search API access, ensuring compliance and reliability ([Azure Cognitive Services Search Web Search](https://learn.microsoft.com/en-us/bing/search-apis/bing-web-search/quickstarts/sdk/web-search-client-library-python)).
+
   ```toml
   - bing_scraper = ['scrape-bing>=0.1.2.1']
   + bing_search = ["azure-cognitiveservices-search-websearch"]
   ```
 
 - **Perplexity (pplx):** Empty; add 'perplexity_search' based on available libraries for Perplexity AI integration, enhancing search capabilities ([Perplexity Search Python Library](https://github.com/perplexity_search)).
+
   ```toml
   [project.optional-dependencies]
   pplx = ["perplexity_search"]
@@ -1693,30 +1709,35 @@ Several search backends have placeholders or scraping libraries, which may not b
 - **Google Scraper:** Uses 'googlesearch-python>=1.3.0', which is maintained as of January 2025, so no changes needed.
 
 #### 10.7.4. Development Environment and Tools
+
 The development environments use Hatch with hatchling and hatch-vcs, which is modern. The 'dev' group includes tools like 'pre-commit>=4.1.0', 'ruff>=0.9.7', and 'mypy>=1.15.0', which are standard. Notably, 'absolufy-imports>=0.3.1' appears valid based on PyPI, so no typo correction needed.
 
 The Ruff configuration is detailed, with selected rules and ignored rules. Given 2025 standards, review for new rules, especially those aligning with PEP 8 updates, to ensure code quality ([Python Code Quality Best Practices](https://www.digitalogy.co/blog/top-python-best-practices-for-better-code-quality/)).
 
 #### 10.7.5. Coverage and Testing
+
 Coverage configuration is standard, with source packages and exclusions. Testing environments include 'pytest>=8.3.4' and others, which seem sufficient. No specific updates suggested, but ensure versions are latest for 2025.
 
 #### 10.7.6. Table of Suggested Changes
 
-| Section                  | Original                                      | Suggested Change                                      | Reason                                                                 |
-|--------------------------|-----------------------------------------------|------------------------------------------------------|------------------------------------------------------------------------|
-| Classifiers              | Includes up to Python 3.12                    | Add 'Programming Language :: Python :: 3.13'         | Broader compatibility, assuming Python 3.13 released by March 2025     |
-| Brave Optional Dependency| Empty                                         | Add "brave-search-python-client"                    | Official API access for Brave search                                   |
-| Bing Search Dependency   | 'scrape-bing>=0.1.2.1'                        | Replace with "azure-cognitiveservices-search-websearch" | Legal, reliable official API over scraping                            |
-| Perplexity Dependency    | Empty                                         | Add "perplexity_search"                              | Enhance search capabilities with Perplexity AI                        |
-| Ruff Configuration       | Detailed, current rules                       | Review for new 2025 rules                            | Align with latest code quality best practices                         |
+| Section                   | Original                   | Suggested Change                                        | Reason                                                             |
+| ------------------------- | -------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
+| Classifiers               | Includes up to Python 3.12 | Add 'Programming Language :: Python :: 3.13'            | Broader compatibility, assuming Python 3.13 released by March 2025 |
+| Brave Optional Dependency | Empty                      | Add "brave-search-python-client"                        | Official API access for Brave search                               |
+| Bing Search Dependency    | 'scrape-bing>=0.1.2.1'     | Replace with "azure-cognitiveservices-search-websearch" | Legal, reliable official API over scraping                         |
+| Perplexity Dependency     | Empty                      | Add "perplexity_search"                                 | Enhance search capabilities with Perplexity AI                     |
+| Ruff Configuration        | Detailed, current rules    | Review for new 2025 rules                               | Align with latest code quality best practices                      |
 
 #### 10.7.7. Unexpected Detail
+
 An unexpected finding is the use of both 'httpx' and 'requests', suggesting mixed sync/async operations. In 2025, favoring 'httpx' for async-first designs could improve performance, especially for web search plugins, which may benefit from concurrent operations.
 
 #### 10.7.8. Conclusion
+
 This analysis suggests updating the pyproject.toml to reflect 2025 standards, focusing on Python version support, modern search libraries, and code quality tools. These changes ensure the twat-search package remains robust, compliant, and efficient.
 
 **Key Citations:**
+
 - [Brave Search Python Client, comprehensive guide to client library](https://github.com/brave-search-python-client)
 - [Azure Cognitive Services Search Web Search, official documentation for Bing API](https://learn.microsoft.com/en-us/bing/search-apis/bing-web-search/quickstarts/sdk/web-search-client-library-python)
 - [Perplexity Search Python Library, detailed implementation guide](https://github.com/perplexity_search)

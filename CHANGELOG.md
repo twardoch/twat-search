@@ -9,10 +9,12 @@ All notable changes to this project will be documented in this file.
 ## Unreleased Changes
 
 ### Fixed
+
 - Excluded coding-agent instructions and local session files from wheels and source distributions.
 - Ignored local coding-agent session files in Git.
 
 ### Added
+
 - Added an OpenAI-compatible LLM helper that posts chat completion requests for opt-in query rewriting without adding a new SDK dependency.
 - Added LLM query-rewrite and result-rerank configuration for feature flags, temperature, token limit, and custom system prompts.
 - Added optional pre-fan-out query rewriting in `search_detailed()` with original-query preservation and request provenance.
@@ -155,6 +157,7 @@ All notable changes to this project will be documented in this file.
 - Added proper handling of mock engine parameters, ensuring correct result count
 
 ### Changed
+
 - Promoted LangSearch from planned provider metadata to an implemented, config-backed API engine.
 - Promoted MapleSERP from planned provider metadata to an implemented, config-backed API engine.
 - Promoted SearchCans from planned provider metadata to an implemented, config-backed API engine.
@@ -192,6 +195,7 @@ All notable changes to this project will be documented in this file.
 - Improved error handling patterns across the codebase
 
 ### Fixed
+
 - Fixed optional scraper/browser import paths so missing optional dependencies no longer emit warnings during normal CLI startup.
 - Fixed provider registry credential leakage by giving each registered engine subclass its own `env_api_key_names` list before catalog env vars are merged.
 - Removed generated Python, pytest, ruff, and mypy cache directories from the repository tree.
@@ -207,6 +211,7 @@ All notable changes to this project will be documented in this file.
 ## 0.1.2 (2024-05-15)
 
 ### Fixed
+
 - Fixed linting errors in `google.py` and `test_google_falla_debug.py`
 - Replaced insecure usage of temporary file directory `/tmp` with `tempfile.gettempdir()`
 - Replaced `os.path` functions with `pathlib.Path` methods for better path handling
@@ -215,12 +220,14 @@ All notable changes to this project will be documented in this file.
 ## 0.1.1 (2024-05-10)
 
 ### Added
+
 - Added support for Falla-based search engines
 - Added refactored search engine initialization
 - Added wrapper coroutine to handle exceptions during search process
 - Added detailed logging for engine initialization and search processes
 
 ### Changed
+
 - Improved error handling for search engines
 - Enhanced configuration system
 - Standardized engine names for more consistent lookups
@@ -228,6 +235,7 @@ All notable changes to this project will be documented in this file.
 ## 0.1.0 (2024-05-01)
 
 ### Added
+
 - Initial release
 - Support for multiple search engines
 - Asynchronous search capabilities
@@ -235,6 +243,7 @@ All notable changes to this project will be documented in this file.
 - Strong typing with Pydantic validation
 
 ### Changed
+
 - Updated the `config.py` file to correctly import BaseSettings from the pydantic-settings package
 - Updated the `pyproject.toml` file to add pydantic-settings as a dependency
 - Updated the example usage in `example.py`
@@ -246,4 +255,4 @@ All notable changes to this project will be documented in this file.
 - Created initial project structure and files
 - Created a preliminary TODO.md, PROGRESS.md, and research.txt
 
----
+______________________________________________________________________

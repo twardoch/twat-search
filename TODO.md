@@ -195,8 +195,7 @@ endpoints, and user-selected LLMs without preserving 0.x compatibility.
   `twat-search web info --json`.
 - [x] Added an explicitly gated live Brave CLI smoke test using
   `RUN_TWAT_SEARCH_LIVE_TESTS=1` plus `BRAVE_API_KEY`.
-- [x] Added provider sweep command coverage that uses `twat-search web
-  info --plain` as the authoritative engine list for per-engine smoke commands.
+- [x] Added provider sweep command coverage that uses `twat-search web info --plain` as the authoritative engine list for per-engine smoke commands.
 - [x] Added mocked response coverage for the remaining legacy/current API
   engines: Brave web/news, Critique, HasData full/light, SerpAPI, Perplexity,
   Tavily, and You web/news.

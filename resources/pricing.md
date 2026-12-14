@@ -5,7 +5,7 @@
 - The evidence leans toward HasData being the cheapest at $0.99 for 1000 searches (prorated), but it's a web scraping API, not a traditional search API, which might be unexpected for users expecting direct search functionality.
 - Costs for other APIs like Tavily, SerpAPI, Sonar Perplexity, and Critique vary, with some plans having fixed monthly fees that affect the cost for 1000 searches.
 
----
+______________________________________________________________________
 
 ### Costs for 1000 Searches
 
@@ -48,17 +48,18 @@ Below is a breakdown of the costs for 1000 searches for each API, based on the a
   - Note: HasData is a web scraping API, not a traditional search API, which might be unexpected for users. Actual monthly cost is $49 or $99, respectively, for the plans.
 
 - **Critique API**:
+
   - Pro plan has no monthly fee but usage costs $0.50 per million tokens. Cost for 1000 searches is variable, estimated $0.50 to $5 based on assumed token usage (e.g., 1, 000 to 10, 000 tokens per search), but exact cost depends on actual usage and is hard to quantify without specifics.
 
----
+______________________________________________________________________
 
 ### Unexpected Detail
 
 An unexpected detail is that HasData, at $0.99 for 1000 searches (prorated), is the cheapest option, but it's primarily for web scraping, not direct search queries, which might not meet expectations for users seeking traditional search APIs like Google or Bing results.
 
----
+______________________________________________________________________
 
----
+______________________________________________________________________
 
 ### Comprehensive Analysis of Search/SERP API Pricing Models in Traditional and LLM-Enabled Services
 
@@ -120,8 +121,8 @@ This API is designed for real-time, fact-based search, with flexibility for comp
 
 HasData is primarily a web scraping API, with pricing based on credits:
 
-- **Startup**: $49 per month for 200, 000 API credits, 15 concurrent requests. Each search costs 10 credits, so 200, 000 credits allow 20, 000 searches. For 1000 searches (10, 000 credits), the prorated cost is $2.45 ($49/200, 000 \* 10, 000), but the actual monthly cost is $49 for up to 20, 000 searches.
-- **Business**: $99 per month for 1, 000, 000 API credits, 30 concurrent requests. Each search costs 10 credits, so 1, 000, 000 credits allow 100, 000 searches. For 1000 searches (10, 000 credits), the prorated cost is $0.99 ($99/1, 000, 000 \* 10, 000), but the actual monthly cost is $99 for up to 100, 000 searches.
+- **Startup**: $49 per month for 200, 000 API credits, 15 concurrent requests. Each search costs 10 credits, so 200, 000 credits allow 20, 000 searches. For 1000 searches (10, 000 credits), the prorated cost is $2.45 ($49/200, 000 * 10, 000), but the actual monthly cost is $49 for up to 20, 000 searches.
+- **Business**: $99 per month for 1, 000, 000 API credits, 30 concurrent requests. Each search costs 10 credits, so 1, 000, 000 credits allow 100, 000 searches. For 1000 searches (10, 000 credits), the prorated cost is $0.99 ($99/1, 000, 000 * 10, 000), but the actual monthly cost is $99 for up to 100, 000 searches.
 
 Credit consumption varies by result type, but for comparison, for 1000 searches, the prorated costs are $2.45 for Startup and $0.99 for Business. However, actual cost is $49 or $99 monthly, respectively, making it $49 or $99 for 1000 searches if subscribed. Note: HasData is not a traditional search API, focusing on extracting data from websites, which might surprise users expecting direct search functionality.
 
@@ -136,22 +137,22 @@ Critique API appears to be a platform for publishing and using APIs, with pricin
 
 To compare, we standardize costs for 1000 searches, noting both prorated costs for comparison and actual costs if subscribed to plans:
 
-| API Provider | Plan | Cost for 1000 Searches (Prorated) | Actual Cost for 1000 Searches (If Within Plan) |
-| --- | --- | --- | --- |
-| You.com API | Explorer AI | $8.50 | $100 (monthly fee for 11, 765 calls) |
-| You.com API | Discoverer AI | $8.00 | $250 (monthly fee for 31, 250 calls) |
-| Brave API | Free | $0.00 (up to 2, 000 requests) | $0 (if within limit) |
-| Brave API | Base | $3.00 | $3 (pay-per-use) |
-| Brave API | Pro | $5.00 | $5 (pay-per-use) |
-| Tavily API | Free | $0.00 (up to 1, 000 credits) | $0 (if within limit) |
-| Tavily API | Pay As You Go | $8.00 | $8 (pay-per-use) |
-| Tavily API | Bootstrap | $6.67 | $100 (monthly fee for 15, 000 credits) |
-| SerpAPI | Developer | $15.00 | $75 (monthly fee for 5, 000 searches) |
-| SerpAPI | Production | $10.00 | $150 (monthly fee for 15, 000 searches) |
-| Sonar Perplexity | Any | $5.00 (search cost only) | $5+ (includes token costs, estimated $5-$10+) |
-| HasData | Startup | $2.45 | $49 (monthly fee for 20, 000 searches) |
-| HasData | Business | $0.99 | $99 (monthly fee for 100, 000 searches) |
-| Critique API | Pro | $0.50-$5 (estimated, token-based) | Variable (depends on token usage) |
+| API Provider     | Plan          | Cost for 1000 Searches (Prorated) | Actual Cost for 1000 Searches (If Within Plan) |
+| ---------------- | ------------- | --------------------------------- | ---------------------------------------------- |
+| You.com API      | Explorer AI   | $8.50                             | $100 (monthly fee for 11, 765 calls)           |
+| You.com API      | Discoverer AI | $8.00                             | $250 (monthly fee for 31, 250 calls)           |
+| Brave API        | Free          | $0.00 (up to 2, 000 requests)     | $0 (if within limit)                           |
+| Brave API        | Base          | $3.00                             | $3 (pay-per-use)                               |
+| Brave API        | Pro           | $5.00                             | $5 (pay-per-use)                               |
+| Tavily API       | Free          | $0.00 (up to 1, 000 credits)      | $0 (if within limit)                           |
+| Tavily API       | Pay As You Go | $8.00                             | $8 (pay-per-use)                               |
+| Tavily API       | Bootstrap     | $6.67                             | $100 (monthly fee for 15, 000 credits)         |
+| SerpAPI          | Developer     | $15.00                            | $75 (monthly fee for 5, 000 searches)          |
+| SerpAPI          | Production    | $10.00                            | $150 (monthly fee for 15, 000 searches)        |
+| Sonar Perplexity | Any           | $5.00 (search cost only)          | $5+ (includes token costs, estimated $5-$10+)  |
+| HasData          | Startup       | $2.45                             | $49 (monthly fee for 20, 000 searches)         |
+| HasData          | Business      | $0.99                             | $99 (monthly fee for 100, 000 searches)        |
+| Critique API     | Pro           | $0.50-$5 (estimated, token-based) | Variable (depends on token usage)              |
 
 #### Considerations and Recommendations
 

@@ -43,6 +43,7 @@ class SearchEngine(ABC):
 Then, one by one, the engines came online:
 
 **Brave Search** (`brave.py`) - The API-powered heavyweight:
+
 ```python
 async def search(self, query: str) -> list[SearchResult]:
     # Because who doesn't love a search engine with an attitude?
@@ -51,12 +52,14 @@ async def search(self, query: str) -> list[SearchResult]:
 ```
 
 **DuckDuckGo** (`duckduckgo.py`) - The privacy-conscious alternative:
+
 ```python
 # The engine that doesn't track you (but we track its results)
 from duckduckgo_search import DDGS
 ```
 
 **The Falla Collection** (`falla.py`) - The browser-automated cavalry:
+
 ```python
 # When APIs fail, we scrape. When scraping fails, we automate browsers.
 # This is the way.
@@ -78,7 +81,7 @@ This single line transforms `twat-search` from a standalone tool into a seamless
 As the project matured, it became clear that no single search engine could rule them all. The solution? Support *all* of them:
 
 - **API-based engines**: Brave, Tavily, Perplexity, SerpAPI, HasData
-- **Scraping engines**: Bing Scraper, Google Scraper  
+- **Scraping engines**: Bing Scraper, Google Scraper
 - **Browser-automated engines**: The entire Falla collection (Google, Yahoo, Bing, DuckDuckGo, Ask, AOL, Dogpile, Gibiru, Mojeek, Qwant, Yandex)
 
 The engine discovery system in `engines/__init__.py` became a thing of beauty:
@@ -202,7 +205,7 @@ Using the `twat-cache` framework, searches can be cached to reduce API calls and
 The project showcases modern Python development practices:
 
 - **Pydantic v2** for data validation and settings management
-- **httpx** for async HTTP clients  
+- **httpx** for async HTTP clients
 - **Playwright** for browser automation
 - **Hatch** for build and project management
 - **Ruff** for lightning-fast linting and formatting
@@ -231,10 +234,10 @@ By the commit count, the project reached **106 commits** in its active developme
 What makes `twat-search` special isn't just its technical capabilities, but its philosophical approach:
 
 1. **Graceful Degradation**: If one engine fails, others continue
-2. **Pluggable Architecture**: Easy to add new engines without touching core code
-3. **Configuration Flexibility**: Environment variables for ops teams, programmatic config for developers
-4. **Modern Async**: Built for the concurrent web from day one
-5. **Developer Experience**: Rich CLI, comprehensive documentation, battle-tested CI/CD
+1. **Pluggable Architecture**: Easy to add new engines without touching core code
+1. **Configuration Flexibility**: Environment variables for ops teams, programmatic config for developers
+1. **Modern Async**: Built for the concurrent web from day one
+1. **Developer Experience**: Rich CLI, comprehensive documentation, battle-tested CI/CD
 
 ## Lessons from the Trenches
 
@@ -275,7 +278,7 @@ In a world where search is increasingly fragmented across walled gardens and spe
 
 *And somewhere in the code, amidst all the async functions and error handlers, lies the simple truth: sometimes the best way to find what you're looking for is to ask everyone at once.*
 
----
+______________________________________________________________________
 
-*Built with ♥️ by Adam Twardoch and AI collaborators*  
+*Built with ♥️ by Adam Twardoch and AI collaborators*\
 *"Making search searchable since 2025"*
