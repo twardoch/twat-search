@@ -1,9 +1,9 @@
 # this_file: src/twat_search/__main__.py
-"""Fire CLI entry point for twat-search."""
+"""CLI entry point for twat-search."""
 
 from __future__ import annotations
 
-import fire
+from twat.common.cli import run_cli
 
 
 def _version() -> str:
@@ -20,44 +20,21 @@ def _list_engines() -> None:
     SearchCLI().info()
 
 
-def _make_commands() -> dict[str, object]:
-    """Build COMMANDS dict lazily so web imports don't run at module load time."""
-    from twat_search.web.cli import fire_cli  # noqa: PLC0415
-
-    return {
-        "version": _version,
-        "list-engines": _list_engines,
-        "web": fire_cli(),
-    }
-
-
-# Explicit allow-list per SPEC §6.
-# Populated lazily in main() to keep optional-dep imports deferred.
-COMMANDS: dict[str, object] = {
-    "version": _version,
-    "list-engines": _list_engines,
-    # 'web' group added at runtime in main() to avoid eager import of SearchCLI
-}
-
-
 def main() -> None:
-    """Top-level dispatcher: twat-search <subcommand> …"""
-    fire.Fire(_make_commands(), name="twat-search")
+    """Top-level dispatcher for twat-search and twat search."""
+    from twat_search.web.cli import SearchCLI  # noqa: PLC0415
 
-
-# ---------------------------------------------------------------------------
-# Dashed-entry helpers — one per leaf and group (SPEC §4.2 / §4.3)
-# ---------------------------------------------------------------------------
+    run_cli({"version": _version, "list-engines": _list_engines, "web": SearchCLI}, name="twat-search")
 
 
 def cmd_version() -> None:
     """Entry point for twat-search-version."""
-    fire.Fire(_version, name="twat-search-version")
+    run_cli(_version, name="twat-search-version")
 
 
 def cmd_list_engines() -> None:
     """Entry point for twat-search-list-engines."""
-    fire.Fire(_list_engines, name="twat-search-list-engines")
+    run_cli(_list_engines, name="twat-search-list-engines")
 
 
 def cmd_web() -> None:

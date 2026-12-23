@@ -1,12 +1,11 @@
 # this_file: tests/test_cli_boundary.py
-"""Offline checks through Fire and the HTTPX transport."""
+"""Offline checks through the CLI and the HTTPX transport."""
 
 import asyncio
 import json
 import logging
 from unittest.mock import AsyncMock, Mock
 
-import fire
 import httpx
 import pytest
 
@@ -21,15 +20,6 @@ def command(monkeypatch: pytest.MonkeyPatch) -> cli.SearchCLI:
         logger = logging.getLogger(name)
         monkeypatch.setattr(logger, "level", logger.level)
     return cli.SearchCLI()
-
-
-def test_fire_booleans(command: cli.SearchCLI, monkeypatch: pytest.MonkeyPatch) -> None:
-    run = AsyncMock(return_value=[])
-    monkeypatch.setattr(command, "_run_search", run)
-    fire.Fire(command, command=["q", "false", "--plain=TRUE", "--safe-search=fAlSe", "--rewrite_query=false"])
-    assert run.call_args.args[0] == "false"
-    assert run.call_args.kwargs["safe_search"] is False
-    assert run.call_args.kwargs["rewrite_query"] is False
 
 
 @pytest.mark.parametrize(
@@ -52,14 +42,15 @@ async def test_engine_failure_prints_empty_array(
 
 @pytest.mark.parametrize("verb", ["brave", "info", "q"])
 @pytest.mark.parametrize("value", ["maybe", "(false)"])
-def test_fire_rejects_invalid_bool(
-    command: cli.SearchCLI, verb: str, value: str, monkeypatch: pytest.MonkeyPatch
+def test_cli_rejects_invalid_bool(
+    verb: str, value: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(command, "_search_engine", AsyncMock(return_value=[]))
-    monkeypatch.setattr(cli, "search", AsyncMock(return_value=[]))
     args = [verb] if verb == "info" else [verb, "query"]
-    with pytest.raises(SystemExit, match="true or false"):
-        fire.Fire(command, command=[*args, f"--json={value}"])
+    monkeypatch.setattr("sys.argv", ["twat-search-web", *args, f"--json={value}"])
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+    assert exc.value.code == 2
+    assert "--json" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(("engine", "param"), [("google_serpapi", "api_key"), ("google_cse", "key")])
@@ -91,7 +82,8 @@ def test_failure_output(
     caplog.set_level(logging.DEBUG)
     root = logging.getLogger()
     monkeypatch.setattr(root, "handlers", [*root.handlers, command.log_handler])
-    fire.Fire(command, command=["q", "test", "--engine", engine, *flags])
+    monkeypatch.setattr("sys.argv", ["twat-search-web", "q", "test", "--engine", engine, *flags])
+    cli.main()
     out, err = capsys.readouterr()
     assert len(requests) >= 2 and set(requests) == {key}
     assert "retrying" in caplog.text
@@ -128,21 +120,32 @@ def test_success_proxy(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptur
     assert "CANARY" not in response.model_dump_json() + json.dumps(explain) + caplog.text
 
 
-def test_fire_false_overrides_true_defaults() -> None:
-    @cli._fire_booleans
-    class Options:
-        def run(self, overwrite: bool = True, apply: bool = True, dry_run: bool = True) -> tuple[bool, bool, bool]:
-            return overwrite, apply, dry_run
-
-    result = fire.Fire(Options, command=["run", "--overwrite=false", "--apply=false", "--dry_run=false"])
-    assert result == (False, False, False)
-
-
-def test_falla_cli_boolean(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_falla_cli_boolean(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from twat_search.web.engines.lib_falla import main  # noqa: PLC0415
+    from twat_search.web.engines.lib_falla.utils import ENGINES_MAP  # noqa: PLC0415
 
-    listed = []
-    monkeypatch.setattr(main, "list_engines", lambda: listed.append(True) or [])
     monkeypatch.setattr("sys.argv", ["falla", "--version=false", "--list=TrUe"])
     main.main()
-    assert listed == [True]
+    assert capsys.readouterr().out.splitlines() == sorted(ENGINES_MAP)
+
+
+def test_falla_async_json(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    from twat_search.web.engines.lib_falla import main  # noqa: PLC0415
+
+    search = AsyncMock(return_value=[{"title": "test"}])
+    monkeypatch.setattr(main, "get_results_async", search)
+    monkeypatch.setattr("sys.argv", ["falla", "--engine=Google", "--query=2024_01", "--use-async", "--json"])
+    main.main()
+    search.assert_awaited_once_with("Google", "2024_01", 10)
+    assert json.loads(capsys.readouterr().out) == search.return_value
+
+
+def test_fetch_page_cli(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    from twat_search.web.engines.lib_falla.core import fetch_page  # noqa: PLC0415
+
+    fetch = AsyncMock(return_value="<body>test</body>")
+    monkeypatch.setattr(fetch_page, "fetch_page", fetch)
+    monkeypatch.setattr("sys.argv", ["fetch_page", "https://example.org", "--wait-for=body"])
+    fetch_page.main()
+    fetch.assert_awaited_once_with("https://example.org", "body")
+    assert capsys.readouterr().out.strip() == fetch.return_value

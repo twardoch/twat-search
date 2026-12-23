@@ -45,7 +45,7 @@ classifiers = [
 # Runtime dependencies with comments explaining their purpose
 dependencies = [
   # Base twat framework
-  'twat>=2.7.0',            # Core framework for plugin system
+  'twat>=3.0.0',            # Core framework for plugin system
 
   # Data validation and settings
   'pydantic>=2.10.6', # Data validation using type annotations
@@ -55,7 +55,6 @@ dependencies = [
   'requests>=2.32.3', # Traditional HTTP client
 
   # CLI and display tools
-  'fire>=0.7.0',  # Automatic CLI generation
   'rich>=13.9.4', # Rich text and formatting in terminal
 
   # Environment configuration

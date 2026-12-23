@@ -7,10 +7,10 @@ This script is designed to be called as a subprocess from the Falla implementati
 to avoid issues with asyncio.run() in the main process.
 """
 
-import argparse
-import asyncio
 import logging
 import sys
+
+from twat.common.cli import run_cli
 
 # Set up logging
 logging.basicConfig(
@@ -67,21 +67,13 @@ async def fetch_page(url: str, wait_for_selector: str | None = None) -> str:
             await browser.close()
 
 
-async def main_async() -> None:
-    """Main async function."""
-    parser = argparse.ArgumentParser(description="Fetch a web page using Playwright")
-    parser.add_argument("url", help="URL to fetch")
-    parser.add_argument("--wait-for", help="CSS selector to wait for")
-    args = parser.parse_args()
-
-    await fetch_page(args.url, args.wait_for)
-
-    # Print the content to stdout for the parent process to capture
+async def main_async(url: str, *, wait_for: str | None = None) -> str:
+    """Fetch HTML with Playwright, optionally waiting for a CSS selector."""
+    return await fetch_page(url, wait_for)
 
 
 def main() -> None:
-    """Main function."""
-    asyncio.run(main_async())
+    run_cli(main_async, name="fetch_page")
 
 
 if __name__ == "__main__":

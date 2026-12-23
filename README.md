@@ -34,7 +34,7 @@ uvx hatch test
 ## CLI
 
 ```bash
-twat-search web q "Adam Twardoch" -e brave,google_serpapi,duckduckgo -n 5 --json
+twat-search web q "Adam Twardoch" --engines brave,google_serpapi,duckduckgo --num-results 5 --json
 twat-search web info --plain
 twat-search web providers --json
 twat-search list-engines
@@ -46,6 +46,10 @@ twat search web q "font engineering news" --route resilient --json
 twat-search web q "font tooling" --route plugins --json
 twat-search web q "agent search" --route resilient --jsonl --explain
 ```
+
+Use full option names such as `--engine brave` and `--num-results 5`.
+Boolean switches accept `true` or `false`, for example `--safe-search=false`.
+Add `--help` to any command to inspect its options without running a search.
 
 The `twat` host package exposes this plugin as `twat search`. JSONL output is
 newline-delimited and includes request, engine, result, failure, answer, and

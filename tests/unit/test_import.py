@@ -58,7 +58,7 @@ def test_cli_json_when_backend_library_absent_then_output_is_parsable(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setitem(sys.modules, "duckduckgo_search", None)
-    monkeypatch.setattr(sys, "argv", ["twat-search", "web", "q", "q", "-e", "duckduckgo", "--explain", "--json"])
+    monkeypatch.setattr(sys, "argv", ["twat-search", "web", "q", "q", "--engine", "duckduckgo", "--explain", "--json"])
     with patch.object(SearchCLI, "_configure_logging"):
         main()
     assert "twat-search[duckduckgo]" in json.dumps(json.loads(capsys.readouterr().out))

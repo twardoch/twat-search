@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
+from twat.common.files import atomic_output
+
 if TYPE_CHECKING:
     from twat_search.web.config import BrowserConfig
 
@@ -151,19 +153,18 @@ def write_browser_failure_evidence(
     """Write configured browser failure artifacts and return diagnostics."""
     evidence = build_browser_evidence(engine=engine, query=query, html=html, url=url, title=title)
     artifact_dir = Path(output_dir)
-    artifact_dir.mkdir(parents=True, exist_ok=True)
     stem = _artifact_stem(engine, query)
 
     html_path: Path | None = None
     screenshot_path: Path | None = None
     if config.save_html_on_failure:
         html_path = artifact_dir / f"{stem}.html"
-        with html_path.open("x", encoding="utf-8") as stream:
-            stream.write(html)
+        with atomic_output(html_path) as temp:
+            temp.write_text(html, encoding="utf-8")
     if config.screenshots_on_failure and screenshot is not None:
         screenshot_path = artifact_dir / f"{stem}.png"
-        with screenshot_path.open("xb") as stream:
-            stream.write(screenshot)
+        with atomic_output(screenshot_path) as temp:
+            temp.write_bytes(screenshot)
 
     return BrowserEvidence(
         engine=evidence.engine,

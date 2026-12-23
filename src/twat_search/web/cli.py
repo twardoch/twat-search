@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run -s
 # /// script
-# dependencies = ["httpx>=0.24.1", "pydantic>=2.0.0", "python-dotenv>=1.0.0", "fire>=0.5.0", "rich>=13.6.0"]
+# dependencies = ["httpx>=0.24.1", "pydantic>=2.0.0", "python-dotenv>=1.0.0", "twat>=3.0.0", "rich>=13.6.0"]
 # ///
 # this_file: src/twat_search/web/cli.py
 """
@@ -14,20 +14,17 @@ from __future__ import annotations
 
 import asyncio
 import importlib
-import inspect
 import json as json_lib
 import logging
 import os
-import sys
-from functools import wraps
 from typing import TYPE_CHECKING, Any
 
-import fire.core
 import httpx
 from rich.console import Console
 from rich.markup import escape
 from rich.logging import RichHandler
 from rich.table import Table
+from twat.common.cli import run_cli
 
 from twat_search.web.api import search, search_detailed
 from twat_search.web.config import Config  # Already here, but good to note
@@ -43,7 +40,6 @@ from twat_search.web.engines import (
 )
 from twat_search.web.provider_catalog import get_provider_metadata, list_provider_metadata, select_provider_codes
 from twat_search.web.routes import explain_route_selection, get_route_policy, route_names, select_route_engines
-from twat_search.web.utils import parse_cli_bool
 
 if TYPE_CHECKING:
     from twat_search.web.models import SearchResponse
@@ -67,20 +63,6 @@ class CustomJSONEncoder(json_lib.JSONEncoder):
 console = Console()
 
 
-def _fire_booleans[T](commands: type[T]) -> type[T]:
-    """Parse boolean arguments before Fire calls any sync or async command."""
-    for name, method in inspect.getmembers(commands, inspect.isfunction):
-        if name.startswith("_"):
-            continue
-        hints = inspect.get_annotations(method, eval_str=True)
-        flags = {key for key, hint in hints.items() if key != "return" and hint in (bool, bool | None)}
-        if name == "q":
-            flags.update(("rewrite_query", "decompose_query", "rerank_results", "synthesize_answer"))
-        fire.decorators.SetParseFns(**dict.fromkeys(flags, parse_cli_bool))(method)
-    return commands
-
-
-@_fire_booleans
 class SearchCLI:
     """
     Command-line interface for web search functionality.
@@ -307,8 +289,7 @@ class SearchCLI:
         self,
         query: str,
         engines: str | list[str] | None = None,
-        engine: str | None = None,  # Add alias for --engine/-e
-        e: str | None = None,  # Add alias for -e
+        engine: str | None = None,
         num_results: int = DEFAULT_NUM_RESULTS,
         country: str | None = None,
         language: str | None = None,
@@ -320,7 +301,10 @@ class SearchCLI:
         jsonl: bool = False,
         plain: bool = False,
         explain: bool = False,
-        **kwargs: Any,
+        rewrite_query: bool | None = None,
+        decompose_query: bool | None = None,
+        rerank_results: bool | None = None,
+        synthesize_answer: bool | None = None,
     ) -> list[dict[str, Any]]:
         """
         Search the web using one or more search engines.
@@ -333,7 +317,6 @@ class SearchCLI:
                      - "best": Three recommended engines (default if no engines specified)
                      - "all": All available engines
             engine: Alias for engines (--engine flag)
-            e: Alias for engines (-e flag)
             num_results: Number of results to return per engine
             country: Country code for regional results
             language: Language code for results
@@ -345,31 +328,18 @@ class SearchCLI:
             jsonl: Whether to return detailed search events as JSON Lines
             plain: Whether to display results in plain text format
             explain: Whether to display route, proxy, failure, and LLM-step metadata
-            **kwargs: Additional engine-specific parameters
+            rewrite_query: Override query rewriting
+            decompose_query: Override query decomposition
+            rerank_results: Override result reranking
+            synthesize_answer: Override answer synthesis
 
         Returns:
             List of search results (empty in JSON mode)
         """
         self._configure_logging(verbose)
 
-        # Process engine flags - prioritize them in this order
-        if e is not None:
-            engines = e
         if engine is not None:
             engines = engine
-
-        # If n is provided in kwargs, use it to override num_results
-        if "n" in kwargs and kwargs["n"] is not None:
-            self.logger.debug(
-                f"Overriding num_results={num_results} with n={kwargs['n']}",
-            )
-            num_results = kwargs["n"]
-
-        # Log the arguments for debugging
-        self.logger.debug(f"Args - n: {kwargs.get('n')}, num_results: {num_results}")
-
-        # Log the num_results parameter to help with debugging
-        self.logger.debug(f"Using num_results={num_results}")
 
         # Use 'best' preset if no engines are specified
         if engines is None:
@@ -400,6 +370,10 @@ class SearchCLI:
             "language": language,
             "safe_search": safe_search,
             "time_frame": time_frame,
+            "rewrite_query": rewrite_query,
+            "decompose_query": decompose_query,
+            "rerank_results": rerank_results,
+            "synthesize_answer": synthesize_answer,
         }
         common_params = {k: v for k, v in common_params.items() if v is not None}
 
@@ -416,7 +390,6 @@ class SearchCLI:
                         config=config,
                         strict_mode=True,
                         **common_params,
-                        **kwargs,
                     ),
                 )
             except Exception as exc:
@@ -437,7 +410,6 @@ class SearchCLI:
                         config=config,
                         strict_mode=True,
                         **common_params,
-                        **kwargs,
                     ),
                 )
             except Exception as exc:
@@ -459,7 +431,6 @@ class SearchCLI:
                     query,
                     engine_list,
                     **common_params,
-                    **kwargs,
                 ),
             )
         else:
@@ -471,7 +442,6 @@ class SearchCLI:
                         query,
                         engine_list,
                         **common_params,
-                        **kwargs,
                     ),
                 )
 
@@ -797,7 +767,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search the web using Critique.
@@ -817,7 +786,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -845,7 +813,6 @@ class SearchCLI:
             params["source_blacklist"] = [domain.strip() for domain in source_blacklist.split(",")]
         if api_key:
             params["api_key"] = api_key
-        params.update(kwargs)
 
         return await self._search_engine(
             "critique",
@@ -868,7 +835,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search the web using Brave.
@@ -884,7 +850,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -900,7 +865,6 @@ class SearchCLI:
         }
         if api_key:
             params["api_key"] = api_key
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine("brave", query, params, json, verbose, plain)
 
@@ -916,7 +880,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search news using Brave News.
@@ -932,7 +895,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -948,7 +910,6 @@ class SearchCLI:
         }
         if api_key:
             params["api_key"] = api_key
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine(
             "brave_news",
@@ -971,7 +932,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search using SerpAPI (Google).
@@ -987,7 +947,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1003,7 +962,6 @@ class SearchCLI:
         }
         if api_key:
             params["api_key"] = api_key
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine("serpapi", query, params, json, verbose, plain)
 
@@ -1022,7 +980,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search the web using Tavily AI.
@@ -1041,7 +998,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1061,7 +1017,6 @@ class SearchCLI:
             params["include_domains"] = [s.strip() for s in include_domains.split(",") if s.strip()]
         if exclude_domains:
             params["exclude_domains"] = [s.strip() for s in exclude_domains.split(",") if s.strip()]
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine("tavily", query, params, json, verbose, plain)
 
@@ -1078,7 +1033,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search the web using Perplexity AI.
@@ -1095,7 +1049,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1122,7 +1075,6 @@ class SearchCLI:
             "model": model,
         }
 
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
 
         return await self._search_engine("pplx", query, params, json, verbose, plain)
@@ -1139,7 +1091,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search the web using You.com.
@@ -1155,7 +1106,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1170,7 +1120,6 @@ class SearchCLI:
             "time_frame": time_frame,
             "api_key": api_key,
         }
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine("you", query, params, json, verbose, plain)
 
@@ -1186,7 +1135,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search news using You.com News.
@@ -1202,7 +1150,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1217,7 +1164,6 @@ class SearchCLI:
             "time_frame": time_frame,
             "api_key": api_key,
         }
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine(
             "you_news",
@@ -1241,7 +1187,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search the web using DuckDuckGo.
@@ -1258,7 +1203,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1273,7 +1217,6 @@ class SearchCLI:
             "proxy": proxy,
             "timeout": timeout,
         }
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine(
             "duckduckgo",
@@ -1294,7 +1237,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search using HasData Google SERP API.
@@ -1308,7 +1250,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1321,7 +1262,6 @@ class SearchCLI:
             "device_type": device_type,
             "api_key": api_key,
         }
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine(
             "hasdata-google",
@@ -1341,7 +1281,6 @@ class SearchCLI:
         verbose: bool = False,
         json: bool = False,
         plain: bool = False,
-        **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """
         Search using HasData Google SERP Light API.
@@ -1354,7 +1293,6 @@ class SearchCLI:
             verbose: Whether to display verbose output
             json: Whether to format output as JSON
             plain: Whether to display plain text output
-            **kwargs: Additional parameters for the search engine
 
         Returns:
             List of search results
@@ -1366,7 +1304,6 @@ class SearchCLI:
             "location": location,
             "api_key": api_key,
         }
-        params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
         return await self._search_engine(
             "hasdata-google-light",
@@ -1910,32 +1847,8 @@ def _results_json_payload(processed_results: list[dict[str, Any]]) -> dict[str, 
     return results_by_engine
 
 
-def fire_cli() -> SearchCLI:
-    """Adapt async methods for Fire, which assumes a current event loop."""
-    cli = SearchCLI()
-    help_requested = "--help" in sys.argv
-
-    def command(method: Any) -> Any:
-        # Keep Fire's parser metadata out of the groups shown in help.
-        @wraps(method, updated=() if help_requested else ("__dict__",))
-        def invoke(*args: Any, **kwargs: Any) -> Any:
-            if help_requested:
-                # Fire otherwise passes --help through **kwargs and runs the search.
-                raise fire.core.FireError
-            result = method(*args, **kwargs)
-            return asyncio.run(result) if inspect.iscoroutine(result) else result
-
-        return invoke
-
-    for name, method in inspect.getmembers(cli, inspect.ismethod):
-        if not name.startswith("_") and (help_requested or inspect.iscoroutinefunction(method)):
-            setattr(cli, name, command(method))
-    return cli
-
-
 def main() -> None:
-    fire.core.Display = lambda lines, out: console.print(*lines)
-    fire.Fire(fire_cli())
+    run_cli(SearchCLI, name="twat-search-web")
 
 
 if __name__ == "__main__":

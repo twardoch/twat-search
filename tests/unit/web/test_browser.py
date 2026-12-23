@@ -358,3 +358,15 @@ def test_browser_evidence_refuses_existing_alias(tmp_path: Path) -> None:
             output_dir=tmp_path,
         )
     assert original.read_bytes() == b"keep"
+
+
+def test_browser_evidence_does_not_publish_failed_write(tmp_path: Path) -> None:
+    with pytest.raises(UnicodeEncodeError):
+        write_browser_failure_evidence(
+            engine="engine",
+            query="query",
+            html="\ud800",
+            config=BrowserConfig(save_html_on_failure=True),
+            output_dir=tmp_path,
+        )
+    assert not list(tmp_path.iterdir())

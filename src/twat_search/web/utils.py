@@ -44,17 +44,6 @@ def load_environment(force_reload: bool = False) -> None:
     logger.info("Environment variables loaded")
 
 
-def parse_cli_bool(value: str) -> bool:
-    match value.lower():
-        case "true":
-            return True
-        case "false":
-            return False
-        case _:
-            msg = f"Expected true or false, got {value!r}"
-            raise SystemExit(msg)
-
-
 class RateLimiter:
     """
     Rate limiter to prevent sending too many requests to an API.

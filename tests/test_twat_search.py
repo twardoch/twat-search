@@ -10,7 +10,6 @@ from importlib import metadata
 import pytest
 
 import twat_search
-from twat_search.web.cli import SearchCLI
 
 
 def test_version() -> None:
@@ -40,10 +39,7 @@ def test_python_module_help_smoke(monkeypatch: pytest.MonkeyPatch, capsys: pytes
     """Execute the module entry point without launching a subprocess."""
     monkeypatch.setattr(sys, "argv", ["twat-search", "--help"])
     monkeypatch.delitem(sys.modules, "twat_search.__main__", raising=False)
-    monkeypatch.setattr(SearchCLI, "_configure_logging", lambda self: None)
-    with pytest.raises(SystemExit) as exc:
-        runpy.run_module("twat_search", run_name="__main__")
-    assert exc.value.code == 0
+    runpy.run_module("twat_search", run_name="__main__")
     out, err = capsys.readouterr()
     help_text = out + err
     assert "twat-search" in help_text

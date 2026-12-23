@@ -10,7 +10,12 @@ All notable changes to this project will be documented in this file.
 
 ### Breaking
 
-- Python 3.12 or newer is required.
+- Python 3.12 or newer and `twat>=3.0.0` are required.
+- Use `--engine` or `--engines` and `--num-results` in place of `-e` and `-n`.
+  The shared launcher rejects unknown, repeated and invalid options before dispatch.
+  Use the Python API for arbitrary provider parameters.
+- The standalone Falla module now uses `--use-async` in place of `--async` and requires
+  both `--engine` and `--query` for searches.
 - Removed the `twat_search.paths` module.
 - Removed the `twat-cache`, `klepto` and `pydantic-settings` dependencies. Caching was never
   active (every decorator was commented out), and search responses carry failures and request
@@ -25,12 +30,13 @@ All notable changes to this project will be documented in this file.
 - `web q --json`, `web q --json --explain` and `web info --json` no longer wrap JSON at the terminal width.
   Search errors and verbose logs go to stderr so stdout stays parseable.
 - API failures and retries omit credentials. Search diagnostics omit proxy credentials and secret parameters.
-- Fire accepts case-insensitive `true` and `false` for boolean flags and rejects invalid values before dispatch.
-- Each browser challenge gets unique evidence filenames. Files are created exclusively, and
-  write failures preserve the original challenge error.
+- Numeric-looking queries stay text. Boolean flags accept case-insensitive `true` and `false`.
+  Help never starts a search, even with a complete command. Web help lists only commands.
+- The Falla scripts print the requested results, engine list, version or fetched HTML.
+- Browser evidence files have unique names. The shared helper stages each file before
+  publishing it without overwriting existing files. Write failures preserve the challenge error.
 - Direct engine commands now use provider environment keys when no key is supplied and
   print `[]` on JSON failures. Async commands also work without a pre-existing event loop.
-- Command help no longer lists Fire's parser metadata as a group.
 - Importing the package no longer fails with `twat-cache` 3, and no longer needs the undeclared `loguru`.
 - Missing optional search backends no longer print messages on stderr at import.
 

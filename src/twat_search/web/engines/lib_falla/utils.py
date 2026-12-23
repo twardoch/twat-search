@@ -6,7 +6,6 @@ This module provides helper functions for working with Falla search engines.
 """
 
 import logging
-from pathlib import Path
 
 # Import all the search engine implementations
 from twat_search.web.engines.lib_falla.core.aol import Aol
@@ -49,15 +48,7 @@ def list_engines() -> list[str]:
     Returns:
         List[str]: List of available search engine names.
     """
-    engines = []
-    core_dir = Path(__file__).parent / "core"
-
-    for file in core_dir.glob("*.py"):
-        if file.name not in ["__init__.py", "falla.py"] and not file.name.startswith("__"):
-            engine_name = file.stem
-            engines.append(engine_name)
-
-    return sorted(engines)
+    return sorted(ENGINES_MAP)
 
 
 # Dictionary mapping engine names to their classes

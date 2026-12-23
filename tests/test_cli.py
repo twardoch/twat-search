@@ -1,7 +1,7 @@
 # this_file: tests/test_cli.py
-"""CLI smoke tests for twat-search Fire entry points.
+"""CLI smoke tests for twat-search entry points.
 
-Exercise Fire in-process to verify that:
+Exercise the launcher in-process to verify that:
 - --help exits 0 and prints usage to stdout
 - version leaf exits 0 and prints a semver string
 - each dashed-entry --help exits 0
@@ -23,6 +23,7 @@ import httpx
 import pytest
 from twat.__main__ import main as twat_main
 
+import twat_search
 from twat_search import __main__ as cli
 from twat_search.web.models import SearchResult
 from twat_search.web.provider_catalog import get_provider_metadata
@@ -128,19 +129,46 @@ def test_web_help_lists_subcommands() -> None:
     """twat-search web --help should mention q or info."""
     result = _run("web", "--help")
     combined = result.stdout + result.stderr
+    assert all(name not in combined for name in ("console", "logger", "log_handler", "log-handler"))
     assert any(sub in combined for sub in ("q", "info", "brave", "duckduckgo")), (
         f"Expected web subcommands in help output.\nOutput: {combined}"
     )
 
 
-@pytest.mark.parametrize("args", [(), ("fonts",)])
-def test_query_help_hides_fire_metadata(args: tuple[str, ...]) -> None:
-    with patch("twat_search.web.cli.SearchCLI._run_search", return_value=[]) as search:
+@pytest.mark.parametrize("args", [(), ("fonts", "--engine=brave", "--json")])
+def test_query_help_does_not_dispatch(args: tuple[str, ...]) -> None:
+    with patch("twat_search.web.cli.SearchCLI.__init__", return_value=None) as init:
         result = _run("web", "q", *args, "--help")
+    init.assert_not_called()
+    assert result.returncode == 0
+    assert "--json" in result.stdout
+    assert "FIRE_METADATA" not in result.stdout
+
+
+@pytest.mark.parametrize("verb", ["q", "brave"])
+@pytest.mark.parametrize("flag", ["--unknown", "-e", "-n"])
+def test_web_rejects_unknown_option_before_dispatch(verb: str, flag: str) -> None:
+    with (
+        patch("twat_search.web.cli.SearchCLI._run_search", return_value=[]) as search,
+        patch("twat_search.web.cli.SearchCLI._search_engine", return_value=[]) as engine,
+    ):
+        result = _run(verb, "fonts", "--json", flag, "1", entry=cli.cmd_web)
     search.assert_not_called()
-    help_text = result.stdout + result.stderr
-    assert "--json" in help_text
-    assert "FIRE_METADATA" not in help_text
+    engine.assert_not_called()
+    assert result.returncode == 2
+    assert flag in result.stderr
+
+
+@pytest.mark.parametrize("query", ["2024_01", "false"])
+def test_plugin_preserves_query_and_false_flags(query: str) -> None:
+    with patch("twat_search.web.cli.SearchCLI._run_search", return_value=[]) as search:
+        result = _run(
+            "web", "q", query, "--plain=TRUE", "--safe-search=fAlSe", "--rewrite_query=false", entry=twat_search.main
+        )
+    assert result.returncode == 0, result.stderr
+    assert search.await_args.args[0] == query
+    assert search.await_args.kwargs["safe_search"] is False
+    assert search.await_args.kwargs["rewrite_query"] is False
 
 
 def test_web_info_json_outputs_engine_metadata() -> None:
@@ -168,7 +196,7 @@ def test_twat_search_dispatcher_matches_twat_search_entry() -> None:
 
 def test_web_q_free_preset_uses_catalog_filter(free_engines: list[str]) -> None:
     """The free preset should not expand to API-key-only providers."""
-    result = _run("web", "q", "catalog smoke", "-e", "free", "--json")
+    result = _run("web", "q", "catalog smoke", "--engine", "free", "--json")
     assert result.returncode == 0, f"Expected exit 0, got {result.returncode}\nstderr: {result.stderr}"
 
     combined = result.stdout + result.stderr
@@ -178,7 +206,7 @@ def test_web_q_free_preset_uses_catalog_filter(free_engines: list[str]) -> None:
 
 def test_web_q_explain_json_outputs_search_metadata(free_engines: list[str]) -> None:
     """twat-search web q --explain --json should include explain metadata."""
-    result = _run("web", "q", "catalog smoke", "-e", "free", "--explain", "--json")
+    result = _run("web", "q", "catalog smoke", "--engine", "free", "--explain", "--json")
     assert result.returncode == 0, f"Expected exit 0, got {result.returncode}\nstderr: {result.stderr}"
 
     data = json.loads(result.stdout)
@@ -235,7 +263,7 @@ def test_web_fetch_json_rejects_invalid_url_without_network() -> None:
 
 def test_web_q_jsonl_outputs_machine_readable_failure_records() -> None:
     """twat-search web q --jsonl should emit newline-delimited JSON records."""
-    result = _run("web", "q", "catalog smoke", "-e", "does-not-exist", "--jsonl")
+    result = _run("web", "q", "catalog smoke", "--engine", "does-not-exist", "--jsonl")
     assert result.returncode == 0, f"Expected exit 0, got {result.returncode}\nstderr: {result.stderr}"
 
     lines = [line for line in result.stdout.splitlines() if line.strip()]
@@ -257,18 +285,19 @@ def test_provider_sweep_shell_command_uses_plain_engine_listing() -> None:
     assert "brave" in engines
 
     smoke_commands = [
-        f'twat-search web q -e "{engine}" "Adam Twardoch" -n 1 --json --verbose' for engine in engines[:3]
+        f'twat-search web q --engine "{engine}" "Adam Twardoch" --num-results 1 --json --verbose'
+        for engine in engines[:3]
     ]
 
     assert smoke_commands
-    assert all(command.startswith('twat-search web q -e "') for command in smoke_commands)
-    assert all(command.endswith('"Adam Twardoch" -n 1 --json --verbose') for command in smoke_commands)
+    assert all(command.startswith('twat-search web q --engine "') for command in smoke_commands)
+    assert all(command.endswith('"Adam Twardoch" --num-results 1 --json --verbose') for command in smoke_commands)
 
 
 @pytest.mark.parametrize(
     ("args", "expected_key"),
     [
-        (("q", "-e", "brave", "Fonts", "-n", "1"), "offline"),
+        (("q", "--engine", "brave", "Fonts", "--num-results", "1"), "offline"),
         (("brave", "Fonts"), "offline"),
         (("brave", "Fonts", "--api-key=override"), "override"),
     ],
