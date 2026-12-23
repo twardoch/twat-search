@@ -139,15 +139,16 @@ class Falla:
             with contextlib.suppress(Exception):
                 screenshot = await page.screenshot()
 
-        evidence = write_browser_failure_evidence(
-            engine=self.name or self.__class__.__name__,
-            query=self.current_query,
-            html=html,
-            config=browser_config,
-            url=url,
-            title=title,
-            screenshot=screenshot,
-        )
+        with contextlib.suppress(Exception):
+            evidence = write_browser_failure_evidence(
+                engine=self.name or self.__class__.__name__,
+                query=self.current_query,
+                html=html,
+                config=browser_config,
+                url=url,
+                title=title,
+                screenshot=screenshot,
+            )
         raise BrowserChallengeError(evidence)
 
     async def _close_browser(self) -> None:

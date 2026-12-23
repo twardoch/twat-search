@@ -133,6 +133,16 @@ def test_web_help_lists_subcommands() -> None:
     )
 
 
+@pytest.mark.parametrize("args", [(), ("fonts",)])
+def test_query_help_hides_fire_metadata(args: tuple[str, ...]) -> None:
+    with patch("twat_search.web.cli.SearchCLI._run_search", return_value=[]) as search:
+        result = _run("web", "q", *args, "--help")
+    search.assert_not_called()
+    help_text = result.stdout + result.stderr
+    assert "--json" in help_text
+    assert "FIRE_METADATA" not in help_text
+
+
 def test_web_info_json_outputs_engine_metadata() -> None:
     """twat-search web info --json should emit machine-readable provider metadata."""
     result = _run("web", "info", "--json")
@@ -255,7 +265,15 @@ def test_provider_sweep_shell_command_uses_plain_engine_listing() -> None:
     assert all(command.endswith('"Adam Twardoch" -n 1 --json --verbose') for command in smoke_commands)
 
 
-def test_brave_smoke_command(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("args", "expected_key"),
+    [
+        (("q", "-e", "brave", "Fonts", "-n", "1"), "offline"),
+        (("brave", "Fonts"), "offline"),
+        (("brave", "Fonts", "--api-key=override"), "override"),
+    ],
+)
+def test_brave_smoke_command(monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...], expected_key: str) -> None:
     """Run the Brave CLI against a local response, regardless of the user environment."""
     monkeypatch.setenv("BRAVE_API_KEY", "offline")
     item = {"title": "Fonts", "url": "https://example.org/", "description": "Tools"}
@@ -263,8 +281,9 @@ def test_brave_smoke_command(monkeypatch: pytest.MonkeyPatch) -> None:
         200, request=httpx.Request("GET", "https://example.org"), json={"web": {"results": [item]}}
     )
     with patch.object(httpx.AsyncClient, "send", return_value=response) as send:
-        result = _run("web", "q", "-e", "brave", "Fonts", "-n", "1", "--json", "--verbose")
+        result = _run("web", *args, "--json", "--verbose")
     send.assert_awaited_once()
+    assert send.await_args.args[0].headers["X-Subscription-Token"] == expected_key
     assert result.returncode == 0, result.stderr
     data = json.loads(result.stdout)
     assert len(data["brave"]["results"]) == 1

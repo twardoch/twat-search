@@ -8,6 +8,7 @@ import importlib
 import sys
 import types
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from pytest import MonkeyPatch
@@ -75,7 +76,8 @@ def test_write_browser_failure_evidence_respects_config(tmp_path: Path) -> None:
 
     assert evidence.html_path is not None
     assert evidence.html_path.exists()
-    assert evidence.html_path.name == "google_browser-fontlab-typography.html"
+    assert evidence.html_path.stem.startswith("google_browser-fontlab-typography-")
+    assert evidence.html_path.suffix == ".html"
     assert evidence.screenshot_path is None
     assert evidence.blocked is True
 
@@ -310,23 +312,44 @@ async def test_falla_browser_content_raises_structured_challenge(
     engine.current_query = "FontLab"
     engine.browser_config = BrowserConfig(save_html_on_failure=True, screenshots_on_failure=True)
 
-    with pytest.raises(BrowserChallengeError) as exc_info:
+    stems = set()
+    for _ in range(2):
+        with pytest.raises(BrowserChallengeError) as exc_info:
+            await engine._content_or_raise_browser_challenge(_FakePage(), "https://www.google.com/sorry/index")
+
+        evidence = exc_info.value.evidence
+        assert evidence.blocked is True
+        assert evidence.html_path is not None
+        assert evidence.html_path.exists()
+        assert evidence.screenshot_path is not None
+        assert evidence.screenshot_path.exists()
+        assert evidence.html_path.stem == evidence.screenshot_path.stem
+        stems.add(evidence.html_path.stem)
+        assert evidence.to_failure_details()["browser"]["title"] == "Google Sorry"
+    assert len(stems) == 2
+
+
+@pytest.mark.asyncio
+async def test_falla_challenge_survives_unwritable_evidence_directory(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    falla_module = importlib.import_module("twat_search.web.engines.lib_falla.core.falla")
+    monkeypatch.chdir(tmp_path)
+    engine = falla_module.Falla(name="Google")
+    engine.browser_config = BrowserConfig(save_html_on_failure=True)
+
+    with patch.object(Path, "mkdir", side_effect=PermissionError), pytest.raises(BrowserChallengeError) as exc_info:
         await engine._content_or_raise_browser_challenge(_FakePage(), "https://www.google.com/sorry/index")
 
     evidence = exc_info.value.evidence
     assert evidence.blocked is True
-    assert evidence.html_path is not None
-    assert evidence.html_path.exists()
-    assert evidence.screenshot_path is not None
-    assert evidence.screenshot_path.exists()
-    assert evidence.to_failure_details()["browser"]["title"] == "Google Sorry"
+    assert evidence.html_path is None
+    assert evidence.screenshot_path is None
 
 
 def test_browser_evidence_refuses_existing_alias(tmp_path: Path) -> None:
     original = tmp_path / "input"
     original.write_bytes(b"keep")
     (tmp_path / "engine-query.html").hardlink_to(original)
-    with pytest.raises(FileExistsError):
+    with patch("twat_search.web.browser._artifact_stem", return_value="engine-query"), pytest.raises(FileExistsError):
         write_browser_failure_evidence(
             engine="engine",
             query="query",

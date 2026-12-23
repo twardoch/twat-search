@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
+from uuid import uuid4
 
 if TYPE_CHECKING:
     from twat_search.web.config import BrowserConfig
@@ -179,7 +180,7 @@ def _artifact_stem(engine: str, query: str) -> str:
     """Build a short filesystem-safe artifact stem."""
     raw = f"{engine}-{query}".lower()
     stem = re.sub(r"[^a-z0-9._-]+", "-", raw).strip("-._")
-    return stem[:96] or "browser-evidence"
+    return f"{stem[:96] or 'browser-evidence'}-{uuid4().hex}"
 
 
 def _excerpt(text: str, start: int, end: int, radius: int = 48) -> str:

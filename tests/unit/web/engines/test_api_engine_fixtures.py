@@ -10,6 +10,8 @@ from typing import Any
 import pytest
 
 from twat_search.web.config import EngineConfig
+from twat_search.web.engines import get_engine_function, get_registered_engines
+from twat_search.web.engines.base import SearchEngine
 from twat_search.web.engines.brave import BraveNewsSearchEngine, BraveSearchEngine
 from twat_search.web.engines.critique import CritiqueSearchEngine
 from twat_search.web.engines.hasdata import HasDataGoogleEngine, HasDataGoogleLightEngine
@@ -17,7 +19,8 @@ from twat_search.web.engines.pplx import PerplexitySearchEngine
 from twat_search.web.engines.serpapi import SerpApiSearchEngine
 from twat_search.web.engines.tavily import TavilySearchEngine
 from twat_search.web.engines.you import YouNewsSearchEngine, YouSearchEngine
-from twat_search.web.provider_catalog import list_provider_metadata
+from twat_search.web.models import SearchResult
+from twat_search.web.provider_catalog import get_api_key_env_names, list_provider_metadata
 
 critique_module = importlib.import_module("twat_search.web.engines.critique")
 hasdata_module = importlib.import_module("twat_search.web.engines.hasdata")
@@ -112,6 +115,23 @@ def test_every_implemented_api_engine_has_mock_response_coverage() -> None:
     }
 
     assert implemented_api_engines <= API_ENGINE_MOCK_COVERAGE
+
+
+@pytest.mark.parametrize("code", sorted(API_ENGINE_MOCK_COVERAGE))
+async def test_api_function_resolves_environment_key(code: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(get_api_key_env_names(code)[0], "offline")
+    monkeypatch.setenv("GOOGLE_CSE_ID", "offline")
+    keys = []
+
+    async def offline(self: SearchEngine, query: str) -> list[SearchResult]:
+        keys.append((self.api_key, self.config.api_key))
+        return []
+
+    monkeypatch.setattr(get_registered_engines()[code], "search", offline)
+    search = get_engine_function(code.replace("google_hasdata", "hasdata_google"))
+    assert search is not None
+    await search("fonts")
+    assert keys == [("offline", "offline")]
 
 
 @pytest.mark.asyncio

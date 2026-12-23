@@ -18,7 +18,6 @@ from unittest.mock import MagicMock
 import pytest
 from pytest import MonkeyPatch
 
-from twat_search.web.engines.base import SearchEngine, register_engine
 from twat_search.web.provider_catalog import list_provider_metadata
 
 if TYPE_CHECKING:
@@ -86,17 +85,6 @@ def env_vars_for_brave(monkeypatch: MonkeyPatch) -> None:
     This fixture sets up environment variables for tests that need
     to verify the Config class can correctly read from environment.
     """
-    # Register fake engine in the SearchEngine registry
-    try:
-
-        class MockBraveEngine(SearchEngine):
-            engine_code = "brave"
-
-        register_engine(MockBraveEngine)
-    except ImportError:
-        # If we can't import yet, that's OK - the test will handle it
-        pass
-
     # Set environment variables
     monkeypatch.setenv("BRAVE_API_KEY", "test_brave_key")
     monkeypatch.setenv("BRAVE_ENABLED", "true")

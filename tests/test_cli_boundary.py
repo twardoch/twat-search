@@ -4,7 +4,7 @@
 import asyncio
 import json
 import logging
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import fire
 import httpx
@@ -32,13 +32,34 @@ def test_fire_booleans(command: cli.SearchCLI, monkeypatch: pytest.MonkeyPatch) 
     assert run.call_args.kwargs["rewrite_query"] is False
 
 
+@pytest.mark.parametrize(
+    "lookup",
+    [
+        Mock(return_value=None),
+        Mock(side_effect=ImportError),
+        Mock(return_value=AsyncMock(side_effect=ValueError("failed"))),
+    ],
+)
+async def test_engine_failure_prints_empty_array(
+    command: cli.SearchCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], lookup: Mock
+) -> None:
+    monkeypatch.setattr(cli, "get_engine_function", lookup)
+    await command.brave("q", json=True)
+    out, err = capsys.readouterr()
+    assert json.loads(out) == []
+    assert "Errors" in err
+
+
 @pytest.mark.parametrize("verb", ["brave", "info", "q"])
-def test_fire_rejects_invalid_bool(command: cli.SearchCLI, verb: str, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("value", ["maybe", "(false)"])
+def test_fire_rejects_invalid_bool(
+    command: cli.SearchCLI, verb: str, value: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(command, "_search_engine", AsyncMock(return_value=[]))
     monkeypatch.setattr(cli, "search", AsyncMock(return_value=[]))
     args = [verb] if verb == "info" else [verb, "query"]
     with pytest.raises(SystemExit, match="true or false"):
-        fire.Fire(command, command=[*args, "--json=maybe"])
+        fire.Fire(command, command=[*args, f"--json={value}"])
 
 
 @pytest.mark.parametrize(("engine", "param"), [("google_serpapi", "api_key"), ("google_cse", "key")])

@@ -18,6 +18,8 @@ import inspect
 import json as json_lib
 import logging
 import os
+import sys
+from functools import wraps
 from typing import TYPE_CHECKING, Any
 
 import fire.core
@@ -261,18 +263,23 @@ class SearchCLI:
             List of processed search results
         """
 
+        def failure(message: str) -> list[dict[str, Any]]:
+            if not plain or json:
+                _display_errors([message])
+            if json:
+                print("[]")
+            return []
+
         try:
             engine_func = get_engine_function(engine)
             if not engine_func:
                 error_msg = f"Engine '{engine}' is not available."
                 self.logger.warning(error_msg)
-                _display_errors([error_msg])
-                return []
+                return failure(error_msg)
         except ImportError as e:
             error_msg = f"Could not load engine '{engine}': {e}"
             self.logger.warning(error_msg)
-            _display_errors([error_msg])
-            return []
+            return failure(error_msg)
 
         # Try to get friendly name from the engine class first, then fall back to the dictionary
         try:
@@ -294,9 +301,7 @@ class SearchCLI:
             return processed_results
         except Exception as e:
             self.logger.error(f"{friendly} search failed: {e}")
-            if not plain:
-                _display_errors([str(e)])
-            return []
+            return failure(str(e))
 
     def q(
         self,
@@ -1905,9 +1910,32 @@ def _results_json_payload(processed_results: list[dict[str, Any]]) -> dict[str, 
     return results_by_engine
 
 
+def fire_cli() -> SearchCLI:
+    """Adapt async methods for Fire, which assumes a current event loop."""
+    cli = SearchCLI()
+    help_requested = "--help" in sys.argv
+
+    def command(method: Any) -> Any:
+        # Keep Fire's parser metadata out of the groups shown in help.
+        @wraps(method, updated=() if help_requested else ("__dict__",))
+        def invoke(*args: Any, **kwargs: Any) -> Any:
+            if help_requested:
+                # Fire otherwise passes --help through **kwargs and runs the search.
+                raise fire.core.FireError
+            result = method(*args, **kwargs)
+            return asyncio.run(result) if inspect.iscoroutine(result) else result
+
+        return invoke
+
+    for name, method in inspect.getmembers(cli, inspect.ismethod):
+        if not name.startswith("_") and (help_requested or inspect.iscoroutinefunction(method)):
+            setattr(cli, name, command(method))
+    return cli
+
+
 def main() -> None:
     fire.core.Display = lambda lines, out: console.print(*lines)
-    fire.Fire(SearchCLI)
+    fire.Fire(fire_cli())
 
 
 if __name__ == "__main__":

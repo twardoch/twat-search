@@ -185,21 +185,7 @@ async def pplx(
                 api_key = env_value
                 break
 
-    if api_key is None:
-        logger.error(
-            "No API key available for Perplexity AI. Please set PERPLEXITYAI_API_KEY or PERPLEXITY_API_KEY environment variable.",
-        )
-        raise EngineError(
-            PPLX,
-            "API key is required. Set PERPLEXITYAI_API_KEY or PERPLEXITY_API_KEY environment variable.",
-        )
-
-    # Create a config with the API key
-    config = EngineConfig(
-        api_key=api_key,  # This should now be set from either parameter or environment
-        enabled=True,
-        engine_code=PPLX,
-    )
+    config = EngineConfig(api_key=api_key, enabled=True, engine_code=PPLX)
 
     # Debug the config
     logger.debug(f"Created EngineConfig with api_key: {config.api_key is not None}")

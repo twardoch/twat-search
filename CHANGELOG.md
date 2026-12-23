@@ -26,7 +26,11 @@ All notable changes to this project will be documented in this file.
   Search errors and verbose logs go to stderr so stdout stays parseable.
 - API failures and retries omit credentials. Search diagnostics omit proxy credentials and secret parameters.
 - Fire accepts case-insensitive `true` and `false` for boolean flags and rejects invalid values before dispatch.
-- Browser evidence files refuse to overwrite existing files.
+- Each browser challenge gets unique evidence filenames. Files are created exclusively, and
+  write failures preserve the original challenge error.
+- Direct engine commands now use provider environment keys when no key is supplied and
+  print `[]` on JSON failures. Async commands also work without a pre-existing event loop.
+- Command help no longer lists Fire's parser metadata as a group.
 - Importing the package no longer fails with `twat-cache` 3, and no longer needs the undeclared `loguru`.
 - Missing optional search backends no longer print messages on stderr at import.
 

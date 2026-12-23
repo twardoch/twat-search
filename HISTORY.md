@@ -186,7 +186,7 @@ twat-search web q "future of tech" --json
 
 ## The Caching Strategy
 
-Using the `twat-cache` framework, searches can be cached to reduce API calls and improve response times:
+The proposed `twat-cache` integration was never enabled. Version 3.0.0 removed the dependency.
 
 ```python
 # @ucache(maxsize=1000, ttl=3600)  # Cache 1000 searches for 1 hour

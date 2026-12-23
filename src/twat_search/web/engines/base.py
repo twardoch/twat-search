@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 import httpx
 
+from twat_search.web.config import EngineConfig
 from twat_search.web.engine_constants import ENGINE_FRIENDLY_NAMES
 from twat_search.web.engines import standardize_engine_name
 from twat_search.web.exceptions import EngineError, SearchError
@@ -23,7 +24,6 @@ from twat_search.web.provider_catalog import ProviderMetadata, get_api_key_env_n
 from twat_search.web.api_transport import execute_api_request
 
 if TYPE_CHECKING:
-    from twat_search.web.config import EngineConfig
     from twat_search.web.models import SearchResult
 
 # Initialize logger
@@ -84,6 +84,9 @@ class SearchEngine(abc.ABC):
 
         # Check for API key if required
         if self.env_api_key_names:
+            # Direct engine functions omit the provider code needed for environment lookup.
+            if config.api_key is None and not config.engine_code:
+                self.config = EngineConfig(engine_code=self.engine_code, **config.model_dump(exclude={"engine_code"}))
             if not self.config.api_key:
                 msg = (
                     f"API key is required for {self.engine_code}. "

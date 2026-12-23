@@ -22,12 +22,12 @@ def _list_engines() -> None:
 
 def _make_commands() -> dict[str, object]:
     """Build COMMANDS dict lazily so web imports don't run at module load time."""
-    from twat_search.web.cli import SearchCLI  # noqa: PLC0415
+    from twat_search.web.cli import fire_cli  # noqa: PLC0415
 
     return {
         "version": _version,
         "list-engines": _list_engines,
-        "web": SearchCLI(),
+        "web": fire_cli(),
     }
 
 
