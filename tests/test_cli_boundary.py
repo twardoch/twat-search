@@ -22,22 +22,42 @@ def command(monkeypatch: pytest.MonkeyPatch) -> cli.SearchCLI:
     return cli.SearchCLI()
 
 
+@pytest.mark.parametrize("flags", [[], ["--plain"], ["--json"]])
 @pytest.mark.parametrize(
-    "lookup",
+    ("engine", "diagnostic"),
     [
-        Mock(return_value=None),
-        Mock(side_effect=ImportError),
-        Mock(return_value=AsyncMock(side_effect=ValueError("failed"))),
+        ("duckduckgo", "not available"),
+        ("brave", "API key is required"),
+        ("brave", "ConnectError"),
+        ("duckduckgo", "Could not load engine"),
     ],
 )
-async def test_engine_failure_prints_empty_array(
-    command: cli.SearchCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], lookup: Mock
+def test_engine_failure(
+    command: cli.SearchCLI,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    flags: list[str],
+    engine: str,
+    diagnostic: str,
 ) -> None:
-    monkeypatch.setattr(cli, "get_engine_function", lookup)
-    await command.brave("q", json=True)
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
+    monkeypatch.delenv("BRAVE_API_KEY", raising=False)
+    if engine == "duckduckgo":
+        lookup = Mock(return_value=None) if diagnostic == "not available" else Mock(side_effect=ImportError)
+        monkeypatch.setattr(cli, "get_engine_function", lookup)
+    elif diagnostic == "ConnectError":
+        monkeypatch.setenv("BRAVE_API_KEY", "offline")
+    monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+    send = AsyncMock(side_effect=httpx.ConnectError("offline"))
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    monkeypatch.setattr("sys.argv", ["twat-search-web", engine, "fonts", *flags])
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
     out, err = capsys.readouterr()
-    assert json.loads(out) == []
-    assert "Errors" in err
+    assert exc.value.code == 1
+    assert out == ("[]\n" if "--json" in flags else "")
+    assert diagnostic in err
+    assert send.called == (diagnostic == "ConnectError")
 
 
 @pytest.mark.parametrize("verb", ["brave", "info", "q"])

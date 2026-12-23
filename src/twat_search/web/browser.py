@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
@@ -52,6 +52,7 @@ class BrowserEvidence:
     html_path: Path | None = None
     screenshot_path: Path | None = None
     signals: list[BrowserBlockSignal] = field(default_factory=list)
+    write_error: str | None = None
 
     @property
     def blocked(self) -> bool:
@@ -75,6 +76,7 @@ class BrowserEvidence:
                 "needs_consent": self.needs_consent,
                 "html_path": str(self.html_path) if self.html_path else None,
                 "screenshot_path": str(self.screenshot_path) if self.screenshot_path else None,
+                "write_error": self.write_error,
                 "signals": [
                     {
                         "kind": signal.kind,
@@ -149,32 +151,28 @@ def write_browser_failure_evidence(
     title: str | None = None,
     screenshot: bytes | None = None,
     output_dir: Path | str = ".twat-search/browser-evidence",
+    best_effort: bool = False,
 ) -> BrowserEvidence:
-    """Write configured browser failure artifacts and return diagnostics."""
+    """Write artifacts, retaining partial diagnostics on failure in best-effort mode."""
     evidence = build_browser_evidence(engine=engine, query=query, html=html, url=url, title=title)
-    artifact_dir = Path(output_dir)
-    stem = _artifact_stem(engine, query)
-
-    html_path: Path | None = None
-    screenshot_path: Path | None = None
-    if config.save_html_on_failure:
-        html_path = artifact_dir / f"{stem}.html"
-        with atomic_output(html_path) as temp:
-            temp.write_text(html, encoding="utf-8")
-    if config.screenshots_on_failure and screenshot is not None:
-        screenshot_path = artifact_dir / f"{stem}.png"
-        with atomic_output(screenshot_path) as temp:
-            temp.write_bytes(screenshot)
-
-    return BrowserEvidence(
-        engine=evidence.engine,
-        query=evidence.query,
-        url=evidence.url,
-        title=evidence.title,
-        html_path=html_path,
-        screenshot_path=screenshot_path,
-        signals=evidence.signals,
-    )
+    try:
+        artifact_dir = Path(output_dir)
+        stem = _artifact_stem(engine, query)
+        if config.save_html_on_failure:
+            html_path = artifact_dir / f"{stem}.html"
+            with atomic_output(html_path) as temp:
+                temp.write_text(html, encoding="utf-8")
+            evidence = replace(evidence, html_path=html_path)
+        if config.screenshots_on_failure and screenshot is not None:
+            screenshot_path = artifact_dir / f"{stem}.png"
+            with atomic_output(screenshot_path) as temp:
+                temp.write_bytes(screenshot)
+            evidence = replace(evidence, screenshot_path=screenshot_path)
+    except Exception as exc:
+        if not best_effort:
+            raise
+        return replace(evidence, write_error=f"{type(exc).__name__}: {exc}")
+    return evidence
 
 
 def _artifact_stem(engine: str, query: str) -> str:

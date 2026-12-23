@@ -25,6 +25,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Direct engine commands now report failures on stderr and exit 1 in every output
+  mode. Standard output stays empty except for `[]` in JSON mode.
+- Browser challenge details retain published evidence paths and report write
+  failures in `browser.write_error`.
+
 - An engine whose optional library is missing now fails with the extra to install, not
   "not found" or an empty result.
 - `web q --json`, `web q --json --explain` and `web info --json` no longer wrap JSON at the terminal width.

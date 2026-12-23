@@ -17,7 +17,7 @@ import importlib
 import json as json_lib
 import logging
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Never
 
 import httpx
 from rich.console import Console
@@ -245,23 +245,22 @@ class SearchCLI:
             List of processed search results
         """
 
-        def failure(message: str) -> list[dict[str, Any]]:
-            if not plain or json:
-                _display_errors([message])
+        def failure(message: str) -> Never:
+            _display_errors([message])
             if json:
                 print("[]")
-            return []
+            raise SystemExit(1)
 
         try:
             engine_func = get_engine_function(engine)
             if not engine_func:
                 error_msg = f"Engine '{engine}' is not available."
                 self.logger.warning(error_msg)
-                return failure(error_msg)
+                failure(error_msg)
         except ImportError as e:
             error_msg = f"Could not load engine '{engine}': {e}"
             self.logger.warning(error_msg)
-            return failure(error_msg)
+            failure(error_msg)
 
         # Try to get friendly name from the engine class first, then fall back to the dictionary
         try:
@@ -271,19 +270,19 @@ class SearchCLI:
         except (ImportError, AttributeError):
             friendly = ENGINE_FRIENDLY_NAMES.get(engine, engine)
 
-        if not json and not plain:
-            self.console.print(f"[bold]Searching {friendly}[/bold]: {query}")
         try:
             results = await engine_func(query=query, **params)
             processed_results = _process_results(results)
             if json:
                 _display_json_results(processed_results)
                 return []
+            if not plain:
+                self.console.print(f"[bold]Searching {friendly}[/bold]: {query}")
             _display_results(processed_results, verbose, plain)
             return processed_results
         except Exception as e:
             self.logger.error(f"{friendly} search failed: {e}")
-            return failure(str(e))
+            failure(str(e))
 
     def q(
         self,

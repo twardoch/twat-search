@@ -345,6 +345,27 @@ async def test_falla_challenge_survives_unwritable_evidence_directory(tmp_path: 
     assert evidence.screenshot_path is None
 
 
+@pytest.mark.asyncio
+async def test_falla_challenge_retains_html_when_screenshot_write_fails(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    falla_module = importlib.import_module("twat_search.web.engines.lib_falla.core.falla")
+    monkeypatch.chdir(tmp_path)
+    engine = falla_module.Falla(name="Google")
+    engine.browser_config = BrowserConfig(save_html_on_failure=True, screenshots_on_failure=True)
+
+    with (
+        patch.object(Path, "write_bytes", side_effect=OSError("disk full")),
+        pytest.raises(BrowserChallengeError) as exc,
+    ):
+        await engine._content_or_raise_browser_challenge(_FakePage(), "https://www.google.com/sorry/index")
+
+    details = exc.value.evidence.to_failure_details()["browser"]
+    assert details["html_path"] == str(next(Path(".twat-search/browser-evidence").glob("*.html")))
+    assert details["screenshot_path"] is None
+    assert "disk full" in details["write_error"]
+
+
 def test_browser_evidence_refuses_existing_alias(tmp_path: Path) -> None:
     original = tmp_path / "input"
     original.write_bytes(b"keep")
