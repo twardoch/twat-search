@@ -6,7 +6,22 @@ this_file: CHANGELOG.md
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased Changes
+## [3.0.0]
+
+### Breaking
+
+- Python 3.12 or newer is required.
+- Removed the `twat_search.paths` module.
+- Removed the `twat-cache`, `klepto` and `pydantic-settings` dependencies. Caching was never
+  active (every decorator was commented out), and search responses carry failures and request
+  settings that must not be replayed or stored.
+- The `tavily` and `serpapi` extras are now empty, and `lxml` is gone from `falla` and `all`: none of
+  these libraries were imported.
+
+### Fixed in 3.0.0
+
+- Importing the package no longer fails with `twat-cache` 3, and no longer needs the undeclared `loguru`.
+- Missing optional search backends no longer print messages on stderr at import.
 
 ### Fixed
 
@@ -112,7 +127,7 @@ All notable changes to this project will be documented in this file.
 - Added mocked SearchCans tests for registration, documented payload construction, result conversion, provider errors, and parse failures.
 - Added a Gensee Search Agent API engine using `GENSEE_SEARCH_API_KEY` and the shared HTTP request/proxy path.
 - Added mocked Gensee tests for registration, documented GET params, result conversion, auth failure, and parse failures.
-- Documented the `/Users/adam/.env.anon.txt` search-adjacent key classification in the 2.0 TODO.
+- Documented the local search-adjacent key classification in the 2.0 TODO.
 - Added proxy-aware HTTP request policy wiring inspired by `private/ytrix`: configured proxies now pass timeout, retry count, retry delay, and jittered minimum request delay through the shared engine request path.
 - Added environment overrides for proxy pacing: `TWAT_SEARCH_PROXY_TIMEOUT`, `TWAT_SEARCH_PROXY_RETRIES`, `TWAT_SEARCH_PROXY_RETRY_DELAY`, `TWAT_SEARCH_PROXY_MIN_DELAY`, and `TWAT_SEARCH_PROXY_MAX_PARALLELISM`.
 - Added a GitHub REST API search engine using `GITHUB_API_TOKEN`/`GITHUB_TOKEN`-style credentials and the shared HTTP request/proxy path.

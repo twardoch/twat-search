@@ -438,7 +438,7 @@ PROVIDER_CATALOG: dict[str, ProviderMetadata] = {
         route_priority=400,
         package_extra="falla",
     ),
-    # Planned API/search providers discovered from /Users/adam/.env.anon.txt.
+    # Planned API/search providers found in a local survey of API keys.
     "google_cse": ProviderMetadata(
         code="google_cse",
         display_name="Google Custom Search JSON API",

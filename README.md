@@ -2,13 +2,13 @@
 this_file: README.md
 ---
 
-# twat-search 2.0
+# twat-search
 
 `twat-search` is the search layer for the `twat` toolchain: one Python package
 and CLI for API search, browser search, scraper search, LLM-assisted search,
 metasearch, enrichment, deduplication, and evidence capture.
 
-Version 2.0 treats search as a routing problem. A query can fan out through
+It treats search as a routing problem. A query can fan out through
 official APIs, unofficial endpoints, browser automation, direct HTML scrapers,
 and LLM research providers, then return one normalized result stream with
 source provenance, ranking metadata, raw payloads, and reproducible diagnostics.
@@ -18,6 +18,10 @@ source provenance, ranking metadata, raw payloads, and reproducible diagnostics.
 ```bash
 uv pip install "twat-search[all]"
 ```
+
+Python 3.12 or newer. Without extras you get the CLI and the HTTP API engines;
+`duckduckgo`, `bing_scraper`, `google_scraper` and `falla` (browser engines) add
+their libraries. Results are not cached.
 
 For local development:
 
@@ -32,6 +36,8 @@ uvx hatch test
 twat-search web q "Adam Twardoch" -e brave,serpapi,duckduckgo -n 5 --json
 twat-search web info --plain
 twat-search web providers --json
+twat-search list-engines
+twat-search version
 twat-search web routes --json
 twat-search web doctor --json
 twat-search web fetch https://example.com --json
@@ -71,7 +77,7 @@ asyncio.run(main())
 
 ## Engines
 
-2.0 supports four backend families:
+There are these backend families:
 
 - API engines: Brave, Brave News, SerpAPI, HasData, Tavily, You.com, You.com
   News, Perplexity, Critique, Google CSE, Serper, DataForSEO, Exa, Firecrawl,
@@ -95,8 +101,7 @@ Configuration is loaded from `.env`, environment variables, optional JSON
 config, and explicit Python arguments. API keys are discovered from provider
 specific names when possible.
 
-Key providers already visible in `/Users/adam/.env.anon.txt` and targeted for
-2.0 integration include:
+Key variables include:
 
 - `BRAVE_API_KEY`
 - `SERPAPI_API_KEY`
@@ -198,9 +203,9 @@ config = Config(
             default_params={
                 "plugins": [
                     {
-                        "code": "github-env",
-                        "name": "GitHub env files",
-                        "query_template": "{query} filename:.env",
+                        "code": "github-readme",
+                        "name": "GitHub READMEs",
+                        "query_template": "{query} filename:README",
                         "url_template": "https://github.com/search?q={query_url}&type=code",
                     }
                 ]
@@ -209,9 +214,6 @@ config = Config(
     }
 )
 ```
-
-This is the first step toward qBittorrent-style external adapters, GitHub dork
-packs, and project-local search plugins that can live outside the core package.
 
 ## Result Model
 
@@ -223,37 +225,8 @@ Every result carries:
   `EngineOutcome` records, and structured `SearchFailure` objects
 - browser failure details for CAPTCHA, consent, rate-limit, bot-challenge, and
   artifact paths when a browser engine reports a challenge
-- future engine timing, proxy, and route metadata
-- future content artifacts such as fetched HTML, extracted text, screenshots,
-  citations, and LLM summaries
 
-## Reference Integrations
-
-The 2.0 design borrows from the local `private/` reference projects instead of
-adding dependencies blindly:
-
-- `private/ytrix`: Webshare proxy URL construction, proxy-aware pacing, and
-  parallelism decisions.
-- `private/crapi`: browser lifecycle, stealth, browser-to-API, and proxy manager
-  patterns.
-- `private/abersetz`: OpenAI-compatible provider catalog and local/offline LLM
-  selection patterns.
-- `private/flchimp`: explicit validation, dirty-data handling, and operational
-  CLI ergonomics.
-- `private/TO_INTEGRATE.md`: external search project ideas including plugin
-  search, deep search, GitHub search, dorks, and open deep research.
-
-## Development Contract
-
-2.0 is allowed to break compatibility with the current 0.x code. The priority
-is a smaller, typed, testable core:
-
-- clean engine registry
-- strict provider capability metadata
-- explicit proxy and browser configuration
-- normalized result and error data
-- no obsolete browser-scraper internals leaking into the public API
-- tests for each adapter boundary before live provider tests
+## Development
 
 Run the normal check before handing off changes:
 
