@@ -21,7 +21,8 @@ uv pip install "twat-search[all]"
 
 Python 3.12 or newer. Without extras you get the CLI and the HTTP API engines;
 `duckduckgo`, `bing_scraper`, `google_scraper` and `falla` (browser engines) add
-their libraries. Results are not cached.
+their libraries, and asking for one of them without its extra fails with an
+error naming it. Results are not cached.
 
 For local development:
 
@@ -33,7 +34,7 @@ uvx hatch test
 ## CLI
 
 ```bash
-twat-search web q "Adam Twardoch" -e brave,serpapi,duckduckgo -n 5 --json
+twat-search web q "Adam Twardoch" -e brave,google_serpapi,duckduckgo -n 5 --json
 twat-search web info --plain
 twat-search web providers --json
 twat-search list-engines
@@ -81,7 +82,7 @@ There are these backend families:
 
 - API engines: Brave, Brave News, SerpAPI, HasData, Tavily, You.com, You.com
   News, Perplexity, Critique, Google CSE, Serper, DataForSEO, Exa, Firecrawl,
-  Jina, Search1API, Gensearch, and other configured providers.
+  Jina, Search1API, Gensee, and other configured providers.
 - Scraper engines: DuckDuckGo, Google, Bing, qbittorrent-style plugin scrapers,
   GitHub/code search providers, and specialized dork engines.
 - Plugin engines: template-based adapters that turn a query into external
@@ -117,7 +118,7 @@ Key variables include:
 - `SEARCH1API_KEY`
 - `AISEARCH_API_KEY`
 - `APIFY_API_KEY`
-- `BRIGHTDATA_API_KEY`, `DECODO_API_KEY`, and Webshare proxy variables
+- Webshare proxy variables (below)
 
 ### Rotating Proxies
 

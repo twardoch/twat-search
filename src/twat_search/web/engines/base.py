@@ -9,6 +9,7 @@ implement, as well as functions to register and instantiate engines.
 from __future__ import annotations
 
 import abc
+import importlib.util
 import logging
 import os
 from dataclasses import dataclass
@@ -382,6 +383,25 @@ def register_engine(engine_class: type[SearchEngine]) -> type[SearchEngine]:
         return engine_class  # Return the class even if registration failed
 
 
+#: Libraries behind the optional extras; other engines need only core dependencies.
+_EXTRA_MODULES = {
+    "bing_scraper": "scrape_bing",
+    "duckduckgo": "duckduckgo_search",
+    "falla": "playwright",
+    "google_scraper": "googlesearch",
+}
+
+
+def _require_extra(engine_name: str) -> None:
+    """Raise a SearchError naming the extra to install when an engine's library is missing."""
+    metadata = get_provider_metadata(standardize_engine_name(engine_name))
+    extra = metadata.package_extra if metadata else None
+    module = _EXTRA_MODULES.get(extra) if extra else None
+    if module and importlib.util.find_spec(module) is None:
+        msg = f"Engine '{engine_name}' needs an optional dependency: pip install 'twat-search[{extra}]'"
+        raise SearchError(msg)
+
+
 def get_engine(engine_name: str, config: EngineConfig, **kwargs: Any) -> SearchEngine:
     """
     Get an instance of a search engine by name.
@@ -400,6 +420,8 @@ def get_engine(engine_name: str, config: EngineConfig, **kwargs: Any) -> SearchE
     Raises:
         SearchError: If the engine is not found
     """
+    _require_extra(engine_name)
+
     # Get the registry of engines
     registry = get_engine_registry()
 

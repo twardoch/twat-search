@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 import fire.core
 import httpx
 from rich.console import Console
+from rich.markup import escape
 from rich.logging import RichHandler
 from rich.table import Table
 
@@ -423,13 +424,8 @@ class SearchCLI:
             results = _process_results(response.results)
             explain_payload = _build_explain_payload(response, engine_list, config)
             if json:
-                self.console.print(
-                    json_lib.dumps(
-                        {"explain": explain_payload, "results": _results_json_payload(results)},
-                        indent=2,
-                        cls=CustomJSONEncoder,
-                    ),
-                )
+                payload = {"explain": explain_payload, "results": _results_json_payload(results)}
+                print(json_lib.dumps(payload, indent=2, cls=CustomJSONEncoder))
                 return []
             _display_explain(explain_payload, plain=plain)
         elif json or plain:
@@ -650,7 +646,7 @@ class SearchCLI:
                     engine_config,
                     registered_engines,
                 )
-        self.console.print(json_lib.dumps(result, cls=CustomJSONEncoder, indent=2))
+        print(json_lib.dumps(result, cls=CustomJSONEncoder, indent=2))
 
     def providers(
         self,
@@ -1711,7 +1707,7 @@ def _build_explain_payload(
 def _display_explain(payload: dict[str, Any], *, plain: bool = False) -> None:
     """Display explain metadata for humans or plain text consumers."""
     if plain:
-        console.print(json_lib.dumps(payload, cls=CustomJSONEncoder, sort_keys=True))
+        print(json_lib.dumps(payload, cls=CustomJSONEncoder, sort_keys=True))
         return
     table = Table(title="Search Explain")
     table.add_column("Field", style="cyan", no_wrap=True)
@@ -1786,13 +1782,14 @@ def _display_errors(error_messages: list[str]) -> None:
     table = Table(title="❌ Search Errors")
     table.add_column("Error", style="red")
     for error in error_messages:
-        table.add_row(error)
+        table.add_row(escape(error))  # keep "[extra]" from being read as markup
     console.print(table)
 
 
 def _display_json_results(processed_results: list[dict[str, Any]]) -> None:
     """Format and print results as JSON."""
-    console.print(json_lib.dumps(_results_json_payload(processed_results), indent=2, cls=CustomJSONEncoder))
+    # print, not rich: rich wraps long strings and breaks the JSON
+    print(json_lib.dumps(_results_json_payload(processed_results), indent=2, cls=CustomJSONEncoder))
 
 
 def _display_jsonl_response(response: SearchResponse, *, explain: dict[str, Any] | None = None) -> None:

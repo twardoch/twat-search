@@ -18,10 +18,17 @@ All notable changes to this project will be documented in this file.
 - The `tavily` and `serpapi` extras are now empty, and `lxml` is gone from `falla` and `all`: none of
   these libraries were imported.
 
-### Fixed in 3.0.0
+### Fixed
+
+- An engine whose optional library is missing now fails with the extra to install, not
+  "not found" or an empty result.
+- `web q --json`, `--explain`, `providers`, `routes`, `doctor` and `fetch` no longer wrap JSON to
+  the terminal width, which produced unparsable output.
 
 - Importing the package no longer fails with `twat-cache` 3, and no longer needs the undeclared `loguru`.
 - Missing optional search backends no longer print messages on stderr at import.
+
+## Unreleased Changes
 
 ### Fixed
 

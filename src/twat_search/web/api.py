@@ -674,7 +674,8 @@ async def search(
     )
     if (strict_mode or engines) and only_initialization_failures:
         engine_names = engines or [outcome.engine for outcome in response.engines]
-        msg = f"No search engines could be initialized from requested engines: {', '.join(engine_names)}"
+        reasons = "; ".join(outcome.failure.message for outcome in response.engines if outcome.failure)
+        msg = f"No search engines could be initialized from requested engines: {', '.join(engine_names)} ({reasons})"
         logger.error(msg)
         raise SearchError(msg)
 
