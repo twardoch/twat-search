@@ -39,7 +39,6 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
-from twat_cache import ucache
 
 from twat_search.web.browser import BrowserChallengeError
 from twat_search.web.config import Config, EngineConfig
@@ -319,7 +318,6 @@ def init_engine_task(
         )
 
 
-# @ucache(maxsize=1000, ttl=3600)  # Cache 1000 searches for 1 hour
 async def search_detailed(
     query: str,
     engines: list[str] | None = None,

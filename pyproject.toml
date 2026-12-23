@@ -15,7 +15,7 @@
 name = 'twat-search' # Package name on PyPI
 description = 'Web search plugin for twat' # Short description
 readme = 'README.md' # Path to README file
-requires-python = '>=3.10' # Minimum Python version
+requires-python = '>=3.12' # Minimum Python version
 keywords = [
   'web',
   'search',
@@ -36,9 +36,8 @@ dynamic = ["version"] # Fields set dynamically at build time
 classifiers = [
   "Development Status :: 4 - Beta",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: Implementation :: CPython",
   "Programming Language :: Python :: Implementation :: PyPy",
 ]
@@ -47,12 +46,9 @@ classifiers = [
 dependencies = [
   # Base twat framework
   'twat>=2.7.0',            # Core framework for plugin system
-  'twat-cache[all]>=2.6.7', # Caching utilities for search results
-  'klepto>=0.2.6',          # Persistent caching backend utilities
 
   # Data validation and settings
-  'pydantic>=2.10.6',         # Data validation using type annotations
-  'pydantic-settings>=2.8.1', # Settings management with environment variables
+  'pydantic>=2.10.6', # Data validation using type annotations
 
   # HTTP clients
   'httpx>=0.28.1',    # Modern async HTTP client
@@ -95,7 +91,6 @@ test = [
   'pytest>=8.3.5',                      # Testing framework
   'pytest-cov>=6.0.0',                  # Coverage plugin for pytest
   'pytest-xdist>=3.6.1',                # Parallel test execution
-  'pytest-benchmark[histogram]>=5.1.0', # Benchmarking plugin
   'pytest-asyncio>=0.25.3',             # Async test support
   'coverage[toml]>=7.6.12',             # Test coverage measurement
 ]
@@ -105,9 +100,6 @@ dev = [
   'pre-commit>=4.1.0',       # Pre-commit hook manager
   'ruff>=0.9.9',             # Linting and formatting
   'mypy>=1.15.0',            # Type checking
-  'absolufy-imports>=0.3.1', # Convert relative imports to absolute
-  'pyupgrade>=3.19.1',       # Upgrade Python syntax
-  'isort>=6.0.1',            # Sort imports
   'uv>=0.1.18',              # Fast Python package installer and resolver
 ]
 
@@ -127,17 +119,12 @@ duckduckgo = [
 bing_scraper = [
   'scrape-bing>=0.1.2.1', # Bing search scraping
 ]
-tavily = [
-  'tavily-python>=0.5.1', # Tavily search API
-]
+tavily = [] # The Tavily engine calls the HTTP API directly
 pplx = [] # Placeholder for Perplexity search
-serpapi = [
-  'serpapi>=0.1.5', # SerpAPI integration
-]
+serpapi = [] # The SerpAPI engine calls the HTTP API directly
 hasdata = [] # Placeholder for HasData integration
 falla = [
   # Falla search integration
-  "lxml>=5.3.1",        # XML/HTML parsing library
   "playwright>=1.50.0", # Browser automation
 ]
 google_scraper = [
@@ -148,11 +135,8 @@ google_scraper = [
 all = [
   'duckduckgo-search>=7.5.0',
   'googlesearch-python>=1.3.0',
-  'lxml>=5.3.1',
   'playwright>=1.50.0',
   'scrape-bing>=0.1.2.1',
-  'serpapi>=0.1.5',
-  'tavily-python>=0.5.1',
 ]
 
 #------------------------------------------------------------------------------
@@ -257,7 +241,7 @@ fix = [
 
 # Matrix configuration to test across multiple Python versions
 [[tool.hatch.envs.all.matrix]]
-python = ['3.10', '3.11', '3.12'] # Test with Python 3.10, 3.11, and 3.12
+python = ['3.12', '3.13']
 
 #------------------------------------------------------------------------------
 # SPECIALIZED ENVIRONMENTS
@@ -292,10 +276,6 @@ features = ['test'] # Use test extras as dependencies
 test = 'python -m pytest -n auto {args:tests}'
 # Run tests with coverage in parallel
 test-cov = 'python -m pytest -n auto --cov-report=term-missing --cov-config=pyproject.toml --cov=src/twat_search --cov=tests {args:tests}'
-# Run benchmarks
-bench = 'python -m pytest -v -p no:briefcase tests/test_benchmark.py --benchmark-only'
-# Run benchmarks and save results
-bench-save = 'python -m pytest -v -p no:briefcase tests/test_benchmark.py --benchmark-only --benchmark-json=benchmark/results.json'
 
 # Documentation environment
 [tool.hatch.envs.docs]
@@ -364,7 +344,7 @@ omit = ['src/twat_search/__about__.py'] # Files to exclude from coverage
 # Configuration for mypy, including type checking options and overrides.
 #------------------------------------------------------------------------------
 [tool.mypy]
-python_version = "3.10"            # Match your requires-python
+python_version = "3.12"            # Match your requires-python
 check_untyped_defs = true
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
@@ -397,7 +377,6 @@ filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
 log_cli = true
 log_cli_level = "INFO"
 markers = [
-  "benchmark: marks tests as benchmarks (select with '-m benchmark')",
   "unit: mark a test as a unit test",
   "integration: mark a test as an integration test",
   "slow: marks tests as slow (select with '-m slow')",
@@ -418,30 +397,13 @@ python_files = ["test_*.py"]
 python_functions = ["test_*"]
 testpaths = ["tests"]
 
-[tool.pytest-benchmark]
-min_rounds = 100
-min_time = 0.1
-histogram = true
-storage = "file"
-save-data = true
-compare = [
-  "min",    # Minimum time
-  "max",    # Maximum time
-  "mean",   # Mean time
-  "stddev", # Standard deviation
-  "median", # Median time
-  "iqr",    # Inter-quartile range
-  "ops",    # Operations per second
-  "rounds", # Number of rounds
-]
-
 #------------------------------------------------------------------------------
 # RUFF CONFIGURATION
 # Configuration for Ruff, including linter and formatter settings.
 #------------------------------------------------------------------------------
 # Ruff linter and formatter configuration
 [tool.ruff]
-target-version = "py310" # Target Python version for syntax compatibility
+target-version = "py312" # Target Python version for syntax compatibility
 line-length = 120        # Maximum line length
 
 # Linting rules configuration
@@ -494,6 +456,7 @@ ignore = [
   "PLR0912",
   "PLR0913",
   "PLR0915",
+  "PLR0917",
   "PLR2004",
   "S311",
   "S603",

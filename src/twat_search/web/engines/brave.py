@@ -5,7 +5,6 @@ from typing import Any, ClassVar
 
 import httpx
 from pydantic import BaseModel, HttpUrl, ValidationError  # HttpUrl is already here
-from twat_cache import ucache
 
 from twat_search.web.config import EngineConfig
 from twat_search.web.engine_constants import DEFAULT_NUM_RESULTS
@@ -73,7 +72,6 @@ class BaseBraveEngine(SearchEngine):
             "X-Subscription-Token": self.config.api_key,
         }
 
-    # @ucache(maxsize=500, ttl=3600)  # Cache 500 searches for 1 hour
     async def search(self, query: str) -> list[SearchResult]:
         # Request at most 20 (API limit), respect the requested number exactly
         count_param = min(self.max_brave_results, self.num_results)

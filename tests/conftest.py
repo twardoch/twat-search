@@ -8,31 +8,6 @@ This module provides fixtures and configuration for pytest.
 
 from __future__ import annotations
 
-# Configure twat-cache to use DummyCache for tests to avoid AioCacheEngine instantiation errors
-# and to ensure tests are isolated from caching effects.
-try:
-    from aiocache import Cache  # type: ignore[attr-defined]
-    from twat_cache import settings as cache_settings
-
-    # Check if already configured to avoid re-configuration issues if src/__init__.py runs first
-    # in some contexts (though for pytest collection, conftest is usually early).
-    # Using .get("default", {}) to avoid KeyError if "default" is not present.
-    current_cache_type = cache_settings.CACHE_CONFIG.get("default", {}).get("cache")
-
-    if current_cache_type != Cache.DUMMY:
-        cache_settings.configure_cache(
-            {
-                "default": {
-                    "cache": Cache.DUMMY,  # Use aiocache.DummyCache
-                },
-            },
-        )
-    else:
-        pass
-
-except ImportError:
-    pass
-
 import os
 
 import pytest

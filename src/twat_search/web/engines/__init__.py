@@ -8,9 +8,8 @@ that can be used with the API.
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
-
-from loguru import logger
 
 from twat_search.web.engine_constants import (
     ALL_POSSIBLE_ENGINES,
@@ -62,7 +61,7 @@ if TYPE_CHECKING:
 
     from twat_search.web.models import SearchResult
 
-# Import engine constants from the dedicated module
+logger = logging.getLogger(__name__)
 
 # Initialize __all__ list with engine name constants
 __all__ = [
@@ -358,7 +357,7 @@ try:
     available_engine_functions["google_scraper"] = google_scraper
     __all__.extend(["GoogleScraperEngine", "google_scraper"])
 except (ImportError, SyntaxError) as e:
-    logger.warning(f"Failed to import google_scraper module: {e}")
+    logger.debug(f"Optional google_scraper engine is unavailable: {e}")
 
 # Try to import SerpAPI engine
 try:
@@ -414,7 +413,7 @@ try:
         available_engine_functions["yandex_browser"] = yandex_browser
 
     else:
-        logger.warning("Browser search engines are not available")
+        logger.debug("Browser search engines are not available")
 
     # Add to __all__
     __all__.extend(
