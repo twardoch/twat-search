@@ -196,7 +196,7 @@ async def test_falla_browser_context_uses_proxy_and_tears_down(monkeypatch: Monk
     def fake_async_playwright() -> FakeAsyncPlaywright:
         return FakeAsyncPlaywright()
 
-    monkeypatch.setattr(falla_module, "async_playwright", fake_async_playwright)
+    monkeypatch.setattr(fake_async_api, "async_playwright", fake_async_playwright)
 
     engine = falla_module.Falla(name="Google")
     engine.browser_config = BrowserConfig(
@@ -242,6 +242,7 @@ async def test_falla_browser_context_uses_proxy_and_tears_down(monkeypatch: Monk
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("playwright_factory")
 async def test_browser_search_engine_passes_config_and_preserves_challenge(
     monkeypatch: MonkeyPatch,
 ) -> None:
@@ -302,7 +303,6 @@ async def test_falla_browser_content_raises_structured_challenge(
     monkeypatch: MonkeyPatch,
 ) -> None:
     """Falla Playwright fetch paths convert challenge pages into structured evidence."""
-    pytest.importorskip("playwright.async_api", reason="Falla browser diagnostics require optional Playwright")
     falla_module = importlib.import_module("twat_search.web.engines.lib_falla.core.falla")
 
     monkeypatch.chdir(tmp_path)
@@ -320,3 +320,18 @@ async def test_falla_browser_content_raises_structured_challenge(
     assert evidence.screenshot_path is not None
     assert evidence.screenshot_path.exists()
     assert evidence.to_failure_details()["browser"]["title"] == "Google Sorry"
+
+
+def test_browser_evidence_refuses_existing_alias(tmp_path: Path) -> None:
+    original = tmp_path / "input"
+    original.write_bytes(b"keep")
+    (tmp_path / "engine-query.html").hardlink_to(original)
+    with pytest.raises(FileExistsError):
+        write_browser_failure_evidence(
+            engine="engine",
+            query="query",
+            html="replacement",
+            config=BrowserConfig(save_html_on_failure=True),
+            output_dir=tmp_path,
+        )
+    assert original.read_bytes() == b"keep"

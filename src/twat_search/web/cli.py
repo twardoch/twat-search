@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import inspect
 import json as json_lib
 import logging
 import os
@@ -40,6 +41,7 @@ from twat_search.web.engines import (
 )
 from twat_search.web.provider_catalog import get_provider_metadata, list_provider_metadata, select_provider_codes
 from twat_search.web.routes import explain_route_selection, get_route_policy, route_names, select_route_engines
+from twat_search.web.utils import parse_cli_bool
 
 if TYPE_CHECKING:
     from twat_search.web.models import SearchResponse
@@ -63,6 +65,20 @@ class CustomJSONEncoder(json_lib.JSONEncoder):
 console = Console()
 
 
+def _fire_booleans[T](commands: type[T]) -> type[T]:
+    """Parse boolean arguments before Fire calls any sync or async command."""
+    for name, method in inspect.getmembers(commands, inspect.isfunction):
+        if name.startswith("_"):
+            continue
+        hints = inspect.get_annotations(method, eval_str=True)
+        flags = {key for key, hint in hints.items() if key != "return" and hint in (bool, bool | None)}
+        if name == "q":
+            flags.update(("rewrite_query", "decompose_query", "rerank_results", "synthesize_answer"))
+        fire.decorators.SetParseFns(**dict.fromkeys(flags, parse_cli_bool))(method)
+    return commands
+
+
+@_fire_booleans
 class SearchCLI:
     """
     Command-line interface for web search functionality.
@@ -73,7 +89,7 @@ class SearchCLI:
 
     def __init__(self) -> None:
         self.logger = logging.getLogger("twat_search.cli")
-        self.log_handler = RichHandler(rich_tracebacks=True)
+        self.log_handler = RichHandler(console=Console(stderr=True), rich_tracebacks=True)
         self._configure_logging()
         self.console = Console()
 
@@ -369,6 +385,8 @@ class SearchCLI:
                 _display_jsonl_error(ValueError(error_msg))
                 return []
             _display_errors([error_msg])
+            if json:
+                _display_json_results([])
             return []
 
         common_params = {
@@ -420,6 +438,8 @@ class SearchCLI:
             except Exception as exc:
                 self.logger.error(f"Search failed: {exc}")
                 _display_errors([str(exc)])
+                if json:
+                    _display_json_results([])
                 return []
             results = _process_results(response.results)
             explain_payload = _build_explain_payload(response, engine_list, config)
@@ -1097,14 +1117,8 @@ class SearchCLI:
             "model": model,
         }
 
-        # Debug params
-        self.logger.debug(f"CLI pplx method - params: {params}")
-
         params.update(kwargs)
         params = {k: v for k, v in params.items() if v is not None}
-
-        # Debug final params
-        self.logger.debug(f"CLI pplx method - final params: {params}")
 
         return await self._search_engine("pplx", query, params, json, verbose, plain)
 
@@ -1783,7 +1797,7 @@ def _display_errors(error_messages: list[str]) -> None:
     table.add_column("Error", style="red")
     for error in error_messages:
         table.add_row(escape(error))  # keep "[extra]" from being read as markup
-    console.print(table)
+    Console(stderr=True).print(table)
 
 
 def _display_json_results(processed_results: list[dict[str, Any]]) -> None:

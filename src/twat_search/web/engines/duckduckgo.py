@@ -12,9 +12,10 @@ This module implements the DuckDuckGo search API integration using the duckduckg
 from __future__ import annotations
 
 import logging
+import sys
+from importlib.util import find_spec
 from typing import Any, ClassVar
 
-from duckduckgo_search import DDGS
 from pydantic import BaseModel, HttpUrl, ValidationError
 
 from twat_search.web.config import EngineConfig
@@ -23,6 +24,10 @@ from twat_search.web.engines import DUCKDUCKGO, ENGINE_FRIENDLY_NAMES
 from twat_search.web.engines.base import SearchEngine, register_engine
 from twat_search.web.exceptions import EngineError
 from twat_search.web.models import SearchResult
+
+if not sys.modules.get("duckduckgo_search") and find_spec("duckduckgo_search") is None:
+    msg = "Install twat-search[duckduckgo] to use DuckDuckGo"
+    raise ImportError(msg)
 
 logger = logging.getLogger(__name__)
 
@@ -162,6 +167,8 @@ class DuckDuckGoSearchEngine(SearchEngine):
         Raises:
             EngineError: If the search fails.
         """
+        from duckduckgo_search import DDGS  # noqa: PLC0415
+
         try:
             ddgs = DDGS(proxy=self.proxy, timeout=self.timeout)
 

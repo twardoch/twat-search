@@ -182,7 +182,7 @@ def test_proxy_config_builds_webshare_url() -> None:
 
     assert config.is_configured() is True
     assert config.httpx_proxy_url() == "http://user%20name:p%40ss%20word@p.webshare.io:80"
-    assert config.redacted_url() == "http://user%20name:****@p.webshare.io:80"
+    assert config.redacted_url() == "http://p.webshare.io:80"
     assert config.http_request_kwargs() == {
         "proxy_url": "http://user%20name:p%40ss%20word@p.webshare.io:80",
         "timeout": 30.0,
@@ -237,7 +237,7 @@ def test_request_policy_config_builds_effective_policy() -> None:
     assert proxied.proxy_configured is True
     assert proxied.proxy_provider == "webshare"
     assert proxied.proxy_url == "http://user:secret@p.webshare.io:80"
-    assert proxied.redacted_proxy_url == "http://user:****@p.webshare.io:80"
+    assert proxied.redacted_proxy_url == "http://p.webshare.io:80"
     assert proxied.engine_kwargs()["proxy_url"] == "http://user:secret@p.webshare.io:80"
 
 

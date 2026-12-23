@@ -14,15 +14,14 @@ import os
 import re
 import subprocess
 import sys
+from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 from typing import TYPE_CHECKING, Any, ClassVar, Optional, Union
 
 import bs4
 import requests
 from bs4 import BeautifulSoup
-from playwright.async_api import Browser, BrowserContext
-from playwright.async_api import TimeoutError as PlaywrightTimeoutError
-from playwright.async_api import async_playwright
 
 from twat_search.web.browser_transport import (
     BrowserChallengeError,
@@ -35,7 +34,18 @@ from twat_search.web.scraper_transport import fetch_scraper_html
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from playwright.async_api import Browser, BrowserContext
+
     from twat_search.web.config import BrowserConfig, ProxyConfig
+
+
+def _playwright() -> ModuleType:
+    try:
+        return import_module("playwright.async_api")
+    except ImportError as exc:
+        msg = "Install twat-search[falla] to use browser engines"
+        raise ImportError(msg) from exc
+
 
 # Set up logger
 logger = logging.getLogger(__name__)
@@ -94,7 +104,7 @@ class Falla:
         """
         if self.browser is None:
             browser_config = self._get_browser_config()
-            p = await async_playwright().start()
+            p = await _playwright().async_playwright().start()
             browser_type = getattr(p, browser_config.browser_type)
             self.browser = await browser_type.launch(**browser_config.launch_kwargs())
 
@@ -162,6 +172,8 @@ class Falla:
         Returns:
             HTML content as string
         """
+        playwright = _playwright()
+
         page = None
         try:
             await self._initialize_browser()
@@ -187,7 +199,7 @@ class Falla:
                 else:
                     # Otherwise wait a short time
                     await asyncio.sleep(2)
-            except PlaywrightTimeoutError:
+            except playwright.TimeoutError:
                 # If timeout occurs when waiting for selector, continue anyway
                 logger.warning(f"Timeout waiting for selector in {self.name}")
 
@@ -332,8 +344,10 @@ class Falla:
         Returns:
             HTML content as string
         """
+        playwright = _playwright()
+
         try:
-            async with async_playwright() as p:
+            async with playwright.async_playwright() as p:
                 browser_config = self._get_browser_config()
                 browser_type = getattr(p, browser_config.browser_type)
                 browser = await browser_type.launch(**browser_config.launch_kwargs())
@@ -358,7 +372,7 @@ class Falla:
                                 self.wait_for_selector,
                                 timeout=browser_config.action_timeout * 1000,
                             )
-                        except PlaywrightTimeoutError:
+                        except playwright.TimeoutError:
                             # If timeout occurs when waiting for selector, continue anyway
                             logger.warning(f"Timeout waiting for selector in {self.name}")
                     else:

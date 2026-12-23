@@ -11,7 +11,6 @@ from __future__ import annotations
 import abc
 import importlib.util
 import logging
-import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -85,29 +84,6 @@ class SearchEngine(abc.ABC):
 
         # Check for API key if required
         if self.env_api_key_names:
-            # Add detailed debugging
-            logger.debug(f"Engine '{self.engine_code}' requires an API key")
-            logger.debug(f"Config API key: {self.config.api_key is not None}")
-            if self.config.api_key:
-                # Safely log a portion of the API key
-                key_value = self.config.api_key
-                key_prefix = key_value[:4] if len(key_value) > 4 else "****"
-                key_suffix = key_value[-4:] if len(key_value) > 4 else "****"
-                logger.debug(f"Config API key value: {key_prefix}...{key_suffix}")
-
-            # Check environment variables directly
-            for env_var in self.env_api_key_names:
-                env_value = os.environ.get(env_var)
-                logger.debug(f"Environment variable {env_var}: {env_value is not None}")
-                if env_value:
-                    # Safely log a portion of the environment variable value
-                    env_prefix = env_value[:4] if len(env_value) > 4 else "****"
-                    env_suffix = env_value[-4:] if len(env_value) > 4 else "****"
-                    logger.debug(f"Env var {env_var} value: {env_prefix}...{env_suffix}")
-
-            # Check if the API key is being set from the environment in the config
-            logger.debug(f"Final API key check before validation: {self.config.api_key is not None}")
-
             if not self.config.api_key:
                 msg = (
                     f"API key is required for {self.engine_code}. "

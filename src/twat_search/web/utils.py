@@ -41,16 +41,18 @@ def load_environment(force_reload: bool = False) -> None:
     # Set a flag to indicate that we've loaded the variables
     os.environ[loaded_flag] = "1"
 
-    # Log which API keys are found
-    if logger.isEnabledFor(logging.DEBUG):  # Only in debug mode
-        for key, value in os.environ.items():
-            if ("API_KEY" in key or "_KEY" in key) and key != loaded_flag:
-                masked_value = value[:4] + "****" if value else None
-                logger.debug(
-                    f"Found environment variable: {key}={masked_value}",
-                )
-    else:
-        logger.info("Environment variables loaded")
+    logger.info("Environment variables loaded")
+
+
+def parse_cli_bool(value: str) -> bool:
+    match value.lower():
+        case "true":
+            return True
+        case "false":
+            return False
+        case _:
+            msg = f"Expected true or false, got {value!r}"
+            raise SystemExit(msg)
 
 
 class RateLimiter:

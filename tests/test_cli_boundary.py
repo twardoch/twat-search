@@ -1,0 +1,127 @@
+# this_file: tests/test_cli_boundary.py
+"""Offline checks through Fire and the HTTPX transport."""
+
+import asyncio
+import json
+import logging
+from unittest.mock import AsyncMock
+
+import fire
+import httpx
+import pytest
+
+from twat_search.web import cli
+from twat_search.web.config import Config, EngineConfig, ProxyConfig
+
+
+@pytest.fixture
+def command(monkeypatch: pytest.MonkeyPatch) -> cli.SearchCLI:
+    monkeypatch.setattr(logging, "basicConfig", lambda **kwargs: None)
+    for name in ("twat_search.cli", "twat_search.web.api", "twat_search.web.engines", "httpx"):
+        logger = logging.getLogger(name)
+        monkeypatch.setattr(logger, "level", logger.level)
+    return cli.SearchCLI()
+
+
+def test_fire_booleans(command: cli.SearchCLI, monkeypatch: pytest.MonkeyPatch) -> None:
+    run = AsyncMock(return_value=[])
+    monkeypatch.setattr(command, "_run_search", run)
+    fire.Fire(command, command=["q", "false", "--plain=TRUE", "--safe-search=fAlSe", "--rewrite_query=false"])
+    assert run.call_args.args[0] == "false"
+    assert run.call_args.kwargs["safe_search"] is False
+    assert run.call_args.kwargs["rewrite_query"] is False
+
+
+@pytest.mark.parametrize("verb", ["brave", "info", "q"])
+def test_fire_rejects_invalid_bool(command: cli.SearchCLI, verb: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(command, "_search_engine", AsyncMock(return_value=[]))
+    monkeypatch.setattr(cli, "search", AsyncMock(return_value=[]))
+    args = [verb] if verb == "info" else [verb, "query"]
+    with pytest.raises(SystemExit, match="true or false"):
+        fire.Fire(command, command=[*args, "--json=maybe"])
+
+
+@pytest.mark.parametrize(("engine", "param"), [("google_serpapi", "api_key"), ("google_cse", "key")])
+@pytest.mark.parametrize("flags", [["--json"], ["--json", "--verbose"], ["--jsonl", "--explain", "--verbose"]])
+def test_failure_output(
+    command: cli.SearchCLI,
+    engine: str,
+    param: str,
+    flags: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    key = "CANARY_KEY_1234"
+    config = Config(
+        engines={engine: EngineConfig(enabled=True, api_key=key, default_params={"cx": "offline"})},
+        request_policy={"retries": 1, "retry_delay": 0},
+    )
+    monkeypatch.setattr(cli, "Config", lambda: config)
+    monkeypatch.setattr("twat_search.web.api.Config", lambda: config)
+    monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+    requests = []
+
+    async def offline(self: httpx.AsyncHTTPTransport, request: httpx.Request) -> httpx.Response:
+        requests.append(request.url.params[param])
+        return httpx.Response(401)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", offline)
+    caplog.set_level(logging.DEBUG)
+    root = logging.getLogger()
+    monkeypatch.setattr(root, "handlers", [*root.handlers, command.log_handler])
+    fire.Fire(command, command=["q", "test", "--engine", engine, *flags])
+    out, err = capsys.readouterr()
+    assert len(requests) >= 2 and set(requests) == {key}
+    assert "retrying" in caplog.text
+    assert "CANA" not in out + err + caplog.text
+    if "--json" in flags:
+        assert json.loads(out) == {}
+        assert "401" in err
+    else:
+        records = [json.loads(line) for line in out.splitlines()]
+        assert records[-1]["type"] == "explain"
+        assert "401" in out
+
+
+def test_success_proxy(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    proxy = "http://USER_CANARY:PASS_CANARY@proxy.invalid:8080"
+    config = Config(
+        engines={"google_cse": EngineConfig(enabled=True, api_key="offline", default_params={"cx": "test"})},
+        proxies=ProxyConfig(enabled=True, url=proxy, min_delay=0),
+    )
+
+    async def offline(self: httpx.AsyncHTTPTransport, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"items": [{"title": "test", "link": "https://example.org/"}]})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", offline)
+    caplog.set_level(logging.DEBUG)
+    canary = "TOKEN_CANARY"
+    response = asyncio.run(
+        cli.search_detailed(
+            "test", engines=["google_cse"], config=config, google_cse_proxy_url=proxy, access_token=canary
+        )
+    )
+    assert response.results
+    explain = cli._build_explain_payload(response, None, config)
+    assert "CANARY" not in response.model_dump_json() + json.dumps(explain) + caplog.text
+
+
+def test_fire_false_overrides_true_defaults() -> None:
+    @cli._fire_booleans
+    class Options:
+        def run(self, overwrite: bool = True, apply: bool = True, dry_run: bool = True) -> tuple[bool, bool, bool]:
+            return overwrite, apply, dry_run
+
+    result = fire.Fire(Options, command=["run", "--overwrite=false", "--apply=false", "--dry_run=false"])
+    assert result == (False, False, False)
+
+
+def test_falla_cli_boolean(monkeypatch: pytest.MonkeyPatch) -> None:
+    from twat_search.web.engines.lib_falla import main  # noqa: PLC0415
+
+    listed = []
+    monkeypatch.setattr(main, "list_engines", lambda: listed.append(True) or [])
+    monkeypatch.setattr("sys.argv", ["falla", "--version=false", "--list=TrUe"])
+    main.main()
+    assert listed == [True]

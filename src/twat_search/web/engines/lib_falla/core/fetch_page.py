@@ -12,8 +12,6 @@ import asyncio
 import logging
 import sys
 
-from playwright.async_api import async_playwright
-
 # Set up logging
 logging.basicConfig(
     level=logging.INFO,
@@ -34,6 +32,12 @@ async def fetch_page(url: str, wait_for_selector: str | None = None) -> str:
     Returns:
         The page content as a string
     """
+    try:
+        from playwright.async_api import async_playwright  # noqa: PLC0415
+    except ImportError as exc:
+        msg = "Install twat-search[falla] to fetch browser pages"
+        raise ImportError(msg) from exc
+
     logger.info(f"Fetching {url}")
 
     async with async_playwright() as p:

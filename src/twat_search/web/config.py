@@ -13,7 +13,7 @@ import logging
 import os
 from pathlib import Path
 from typing import Any, ClassVar
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, field_validator
@@ -199,9 +199,10 @@ class ProxyConfig(BaseModel):
     def redacted_url(self) -> str | None:
         """Return a log-safe proxy URL."""
         proxy_url = self.build_url()
-        if not proxy_url or not self.password:
-            return proxy_url
-        return proxy_url.replace(str(self.password), "****").replace(quote(str(self.password), safe=""), "****")
+        if not proxy_url:
+            return None
+        parts = urlsplit(proxy_url)
+        return parts._replace(netloc=parts.netloc.rsplit("@", 1)[-1]).geturl()
 
 
 class RequestPolicyConfig(BaseModel):

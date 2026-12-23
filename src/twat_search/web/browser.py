@@ -157,10 +157,12 @@ def write_browser_failure_evidence(
     screenshot_path: Path | None = None
     if config.save_html_on_failure:
         html_path = artifact_dir / f"{stem}.html"
-        html_path.write_text(html, encoding="utf-8")
+        with html_path.open("x", encoding="utf-8") as stream:
+            stream.write(html)
     if config.screenshots_on_failure and screenshot is not None:
         screenshot_path = artifact_dir / f"{stem}.png"
-        screenshot_path.write_bytes(screenshot)
+        with screenshot_path.open("xb") as stream:
+            stream.write(screenshot)
 
     return BrowserEvidence(
         engine=evidence.engine,

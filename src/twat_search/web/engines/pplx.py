@@ -185,13 +185,7 @@ async def pplx(
                 api_key = env_value
                 break
 
-    # Log API key status (safely)
-    if api_key is not None:
-        # Safely log a portion of the API key
-        key_prefix = api_key[:4] if len(api_key) > 4 else "****"
-        key_suffix = api_key[-4:] if len(api_key) > 4 else "****"
-        logger.debug(f"Final API key value: {key_prefix}...{key_suffix}")
-    else:
+    if api_key is None:
         logger.error(
             "No API key available for Perplexity AI. Please set PERPLEXITYAI_API_KEY or PERPLEXITY_API_KEY environment variable.",
         )

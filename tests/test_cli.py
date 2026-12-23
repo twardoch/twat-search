@@ -1,7 +1,7 @@
 # this_file: tests/test_cli.py
 """CLI smoke tests for twat-search Fire entry points.
 
-Each test runs a subprocess to verify that:
+Exercise Fire in-process to verify that:
 - --help exits 0 and prints usage to stdout
 - version leaf exits 0 and prints a semver string
 - each dashed-entry --help exits 0
@@ -10,63 +10,63 @@ Each test runs a subprocess to verify that:
 from __future__ import annotations
 
 import json
-import os
+import logging
 import re
 import subprocess
 import sys
+from collections.abc import Callable
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
+from twat.__main__ import main as twat_main
 
-ORIGINAL_ENV = os.environ.copy()
-LIVE_CLI_GATE = "RUN_TWAT_SEARCH_LIVE_TESTS"
-
-
-def _run(*args: str) -> subprocess.CompletedProcess[str]:
-    env = os.environ.copy()
-    env.pop("_TEST_ENGINE", None)
-    return subprocess.run(
-        [sys.executable, "-m", "twat_search", *args],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
+from twat_search import __main__ as cli
+from twat_search.web.models import SearchResult
+from twat_search.web.provider_catalog import get_provider_metadata
 
 
-def _run_with_env(*args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    """Run the CLI with an explicit environment."""
-    env = env.copy()
-    env.pop("_TEST_ENGINE", None)
-    return subprocess.run(
-        [sys.executable, "-m", "twat_search", *args],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
+@pytest.fixture(autouse=True)
+def cli_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("", "twat_search.cli", "twat_search.web.api", "twat_search.web.engines", "httpx"):
+        logger = logging.getLogger(name)
+        monkeypatch.setattr(logger, "level", logger.level)
+    monkeypatch.delenv("_TEST_ENGINE", raising=False)
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
 
 
-def _run_twat(*args: str) -> subprocess.CompletedProcess[str]:
-    """Run the installed twat dispatcher with the search plugin."""
-    env = os.environ.copy()
-    env.pop("_TEST_ENGINE", None)
-    return subprocess.run(
-        [sys.executable, "-m", "twat", "search", *args],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
+def _run(*args: str, entry: Callable[[], None] = cli.main) -> subprocess.CompletedProcess[str]:
+    stdout, stderr = StringIO(), StringIO()
+    code = 0
+    with (
+        patch.object(sys, "argv", ["twat-search", *args]),
+        patch.object(logging.getLogger(), "handlers", []),
+        redirect_stdout(stdout),
+        redirect_stderr(stderr),
+    ):
+        try:
+            entry()
+        except SystemExit as exc:
+            code = exc.code or 0
+    return subprocess.CompletedProcess(args, code, stdout.getvalue(), stderr.getvalue())
 
 
-def _run_module(module: str, *args: str) -> subprocess.CompletedProcess[str]:
-    """Run a module directly via python -c import+call pattern using entry functions."""
-    return subprocess.run(
-        [sys.executable, "-c", f"from twat_search.__main__ import {module}; {module}()", *args],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+@pytest.fixture
+def free_engines(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    selected = []
+
+    def make_engine(name: str, *args: object, **kwargs: object) -> AsyncMock:
+        selected.append(name)
+        engine = AsyncMock()
+        engine.search.return_value = [
+            SearchResult(title="Fonts", snippet="Fonts", url="https://example.org", source=name)
+        ]
+        return engine
+
+    monkeypatch.setattr("twat_search.web.api.get_engine", make_engine)
+    return selected
 
 
 # ---------------------------------------------------------------------------
@@ -147,7 +147,7 @@ def test_web_info_json_outputs_engine_metadata() -> None:
 def test_twat_search_dispatcher_matches_twat_search_entry() -> None:
     """`twat search ...` should expose the same web behavior as `twat-search ...`."""
     direct = _run("web", "info", "--json")
-    dispatched = _run_twat("web", "info", "--json")
+    dispatched = _run("search", "web", "info", "--json", entry=twat_main)
 
     assert direct.returncode == 0, f"Expected exit 0, got {direct.returncode}\nstderr: {direct.stderr}"
     assert dispatched.returncode == 0, f"Expected exit 0, got {dispatched.returncode}\nstderr: {dispatched.stderr}"
@@ -156,16 +156,17 @@ def test_twat_search_dispatcher_matches_twat_search_entry() -> None:
     assert json.loads(dispatched.stdout) == json.loads(direct.stdout)
 
 
-def test_web_q_free_preset_uses_catalog_filter() -> None:
+def test_web_q_free_preset_uses_catalog_filter(free_engines: list[str]) -> None:
     """The free preset should not expand to API-key-only providers."""
     result = _run("web", "q", "catalog smoke", "-e", "free", "--json")
     assert result.returncode == 0, f"Expected exit 0, got {result.returncode}\nstderr: {result.stderr}"
 
     combined = result.stdout + result.stderr
     assert "API key is required" not in combined
+    assert free_engines and all(not get_provider_metadata(name).requires_api_key for name in free_engines)
 
 
-def test_web_q_explain_json_outputs_search_metadata() -> None:
+def test_web_q_explain_json_outputs_search_metadata(free_engines: list[str]) -> None:
     """twat-search web q --explain --json should include explain metadata."""
     result = _run("web", "q", "catalog smoke", "-e", "free", "--explain", "--json")
     assert result.returncode == 0, f"Expected exit 0, got {result.returncode}\nstderr: {result.stderr}"
@@ -254,46 +255,23 @@ def test_provider_sweep_shell_command_uses_plain_engine_listing() -> None:
     assert all(command.endswith('"Adam Twardoch" -n 1 --json --verbose') for command in smoke_commands)
 
 
-@pytest.mark.online
-@pytest.mark.requires_api_key
-def test_live_brave_smoke_command_is_explicitly_gated() -> None:
-    """Run the live Brave smoke command only when the live-test gate is explicit."""
-    if ORIGINAL_ENV.get(LIVE_CLI_GATE) != "1":
-        pytest.skip(f"Set {LIVE_CLI_GATE}=1 and BRAVE_API_KEY to run live CLI smoke tests.")
-    if not ORIGINAL_ENV.get("BRAVE_API_KEY"):
-        pytest.skip("Set BRAVE_API_KEY to run the live Brave CLI smoke test.")
-
-    result = _run_with_env(
-        "web",
-        "q",
-        "-e",
-        "brave",
-        "Adam Twardoch",
-        "-n",
-        "1",
-        "--json",
-        "--verbose",
-        env=ORIGINAL_ENV,
+def test_brave_smoke_command(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the Brave CLI against a local response, regardless of the user environment."""
+    monkeypatch.setenv("BRAVE_API_KEY", "offline")
+    item = {"title": "Fonts", "url": "https://example.org/", "description": "Tools"}
+    response = httpx.Response(
+        200, request=httpx.Request("GET", "https://example.org"), json={"web": {"results": [item]}}
     )
-
-    assert result.returncode == 0, f"Expected exit 0, got {result.returncode}\nstderr: {result.stderr}"
+    with patch.object(httpx.AsyncClient, "send", return_value=response) as send:
+        result = _run("web", "q", "-e", "brave", "Fonts", "-n", "1", "--json", "--verbose")
+    send.assert_awaited_once()
+    assert result.returncode == 0, result.stderr
     data = json.loads(result.stdout)
-    assert "brave" in data
-    assert len(data["brave"]["results"]) <= 1
+    assert len(data["brave"]["results"]) == 1
 
 
-# ---------------------------------------------------------------------------
-# Dashed-entry cmd_* functions (via python -c invocation)
-# ---------------------------------------------------------------------------
-
-
-def _run_cmd(fn_name: str, *extra: str) -> subprocess.CompletedProcess[str]:
-    cmd = [
-        sys.executable,
-        "-c",
-        f"import sys; sys.argv = ['{fn_name}', '--help']; from twat_search.__main__ import {fn_name}; {fn_name}()",
-    ]
-    return subprocess.run(cmd, capture_output=True, text=True, check=False)
+def _run_cmd(fn_name: str) -> subprocess.CompletedProcess[str]:
+    return _run("--help", entry=getattr(cli, fn_name))
 
 
 def test_cmd_version_help_exits_zero() -> None:

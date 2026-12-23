@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
 # this_file: tests/test_falla.py
-import asyncio
-import contextlib
+from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock
 
-import pytest
-
-pytest.importorskip("playwright.async_api", reason="Browser scraper tests require optional Playwright")
-from twat_search.web.engines.lib_falla.core.duckduckgo import DuckDuckGo
+if TYPE_CHECKING:
+    from twat_search.web.engines.lib_falla.core.duckduckgo import DuckDuckGo
 
 
-async def test():
-    d = DuckDuckGo()
+async def test_fetch_page_closes_page(duckduckgo: "DuckDuckGo") -> None:
+    duckduckgo.browser = AsyncMock()
+    page = duckduckgo.browser.new_context.return_value.new_page.return_value
+    page.evaluate.return_value = False
+    page.content.return_value = "<html>Fonts</html>"
+    page.title.return_value = "Fonts"
+    url = duckduckgo.get_url("FontLab")
     try:
-        await d._initialize_browser()
-        return await d._fetch_page("https://duckduckgo.com/?q=FontLab")
+        assert await duckduckgo._fetch_page(url) == "<html>Fonts</html>"
+        assert page.goto.await_args.args == (url,)
+        page.close.assert_awaited_once()
     finally:
-        await d._close_browser()
-
-
-if __name__ == "__main__":
-    with contextlib.suppress(Exception):
-        result = asyncio.run(test())
+        await duckduckgo._close_browser()

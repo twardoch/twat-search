@@ -13,6 +13,7 @@ import logging
 import sys
 
 from twat_search.web.engines.lib_falla.utils import get_results, get_results_async, list_engines
+from twat_search.web.utils import parse_cli_bool
 
 __version__ = "0.2.0"
 
@@ -48,10 +49,11 @@ def main() -> None:
     parser.add_argument("-e", "--engine", help="Search engine to use", required=False)
     parser.add_argument("-q", "--query", help="Search query", required=False)
     parser.add_argument("-n", "--num", help="Number of results to return", type=int, default=10)
-    parser.add_argument("-l", "--list", help="List available engines", action="store_true")
-    parser.add_argument("-v", "--version", help="Show version", action="store_true")
-    parser.add_argument("-j", "--json", help="Output results as JSON", action="store_true")
-    parser.add_argument("--async", dest="use_async", help="Use async version", action="store_true")
+    boolean = {"nargs": "?", "const": True, "default": False, "type": parse_cli_bool}
+    parser.add_argument("-l", "--list", help="List available engines", **boolean)
+    parser.add_argument("-v", "--version", help="Show version", **boolean)
+    parser.add_argument("-j", "--json", help="Output results as JSON", **boolean)
+    parser.add_argument("--async", dest="use_async", help="Use async version", **boolean)
 
     args = parser.parse_args()
 

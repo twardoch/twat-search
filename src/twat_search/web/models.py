@@ -8,10 +8,10 @@ in the web search API.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, PlainSerializer, field_validator
 
 FailureKind = Literal[
     "initialization",
@@ -57,7 +57,7 @@ class RequestPolicy(BaseModel):
     proxy_enabled: bool = False
     proxy_configured: bool = False
     proxy_provider: str | None = None
-    proxy_url: str | None = None
+    proxy_url: str | None = Field(default=None, exclude=True, repr=False)
     redacted_proxy_url: str | None = None
 
     def engine_kwargs(self) -> dict[str, Any]:
@@ -179,6 +179,25 @@ class ResultProcessingPolicy(BaseModel):
         return processed, metadata
 
 
+def _public_params(params: dict[str, Any]) -> dict[str, Any]:
+    """Omit runtime credentials, including provider-prefixed overrides, from diagnostics."""
+    private = (
+        "_key",
+        "_apikey",
+        "_token",
+        "_password",
+        "_secret",
+        "_authorization",
+        "_proxy",
+        "_proxy_url",
+        "_proxy_config",
+    )
+    return {k: v for k, v in params.items() if not ("_" + k.lower().replace("-", "_")).endswith(private)}
+
+
+RequestParams = Annotated[dict[str, Any], PlainSerializer(_public_params)]
+
+
 class SearchRequest(BaseModel):
     """Parsed user search request shared by API, CLI, and future transports."""
 
@@ -193,7 +212,7 @@ class SearchRequest(BaseModel):
     time_frame: str | None = None
     strict_mode: bool = True
     result_processing: ResultProcessingPolicy | None = None
-    params: dict[str, Any] = Field(default_factory=dict)
+    params: RequestParams = Field(default_factory=dict)
 
     @field_validator("query")
     @classmethod
@@ -211,10 +230,10 @@ class EngineParameterSet(BaseModel):
 
     engine: str
     requested_engines: tuple[str, ...] = ()
-    common_params: dict[str, Any] = Field(default_factory=dict)
-    engine_specific_params: dict[str, Any] = Field(default_factory=dict)
-    passthrough_params: dict[str, Any] = Field(default_factory=dict)
-    params: dict[str, Any] = Field(default_factory=dict)
+    common_params: RequestParams = Field(default_factory=dict)
+    engine_specific_params: RequestParams = Field(default_factory=dict)
+    passthrough_params: RequestParams = Field(default_factory=dict)
+    params: RequestParams = Field(default_factory=dict)
     param_sources: dict[str, ParamSource] = Field(default_factory=dict)
     engine_specific_prefixes: tuple[str, ...] = ()
 
@@ -226,7 +245,7 @@ class EngineExecutionContext(BaseModel):
     route: str | None = None
     request_policy: RequestPolicy | None = None
     parameter_set: EngineParameterSet | None = None
-    params: dict[str, Any] = Field(default_factory=dict)
+    params: RequestParams = Field(default_factory=dict)
     param_sources: dict[str, ParamSource] = Field(default_factory=dict)
     engine_specific_prefixes: tuple[str, ...] = ()
 
@@ -236,7 +255,7 @@ class EngineRequest(BaseModel):
 
     engine: str
     query: str
-    params: dict[str, Any] = Field(default_factory=dict)
+    params: RequestParams = Field(default_factory=dict)
     execution: EngineExecutionContext | None = None
     route: str | None = None
     transport: str | None = None

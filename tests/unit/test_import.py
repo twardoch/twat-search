@@ -2,33 +2,39 @@
 """Importing twat-search must not require the removed cache packages."""
 
 import json
-import subprocess
+import importlib
 import sys
+from unittest.mock import patch
 
 import pytest
+
+from twat_search.__main__ import main
+from twat_search.web.api import search, search_detailed
+from twat_search.web.cli import SearchCLI
+from twat_search.web.config import Config
+from twat_search.web.exceptions import SearchError
 
 BLOCKED = ("twat_cache", "klepto", "aiocache")
 
 
+def _fresh_import(blocked: tuple[str, ...]) -> None:
+    with patch.dict(sys.modules, dict.fromkeys(blocked)):
+        for name in list(sys.modules):
+            if name == "twat_search" or name.startswith("twat_search."):
+                del sys.modules[name]
+        package = importlib.import_module("twat_search")
+        importlib.import_module("twat_search.web.api")
+        importlib.import_module("twat_search.__main__")
+        assert "web" in package.__all__
+
+
 def test_import_when_cache_packages_absent_then_succeeds() -> None:
-    code = (
-        "import sys\n"
-        f"sys.modules.update(dict.fromkeys({BLOCKED!r}))\n"
-        "import twat_search, twat_search.web.api, twat_search.__main__\n"
-        "assert 'web' in twat_search.__all__\n"
-    )
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False)
-
-    assert result.returncode == 0, result.stderr
+    _fresh_import(BLOCKED)
 
 
-def test_import_when_optional_backends_absent_then_stderr_is_empty() -> None:
-    blocked = ("playwright", "googlesearch", "scrape_bing", "duckduckgo_search", "loguru")
-    code = f"import sys\nsys.modules.update(dict.fromkeys({blocked!r}))\nimport twat_search.web.api\n"
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False)
-
-    assert result.returncode == 0, result.stderr
-    assert result.stderr == ""
+def test_import_when_optional_backends_absent_then_stderr_is_empty(capsys: pytest.CaptureFixture[str]) -> None:
+    _fresh_import(("playwright", "googlesearch", "scrape_bing", "duckduckgo_search", "loguru"))
+    assert capsys.readouterr().err == ""
 
 
 @pytest.mark.parametrize(
@@ -40,43 +46,25 @@ def test_import_when_optional_backends_absent_then_stderr_is_empty() -> None:
         ("google_browser", "playwright", "falla"),
     ],
 )
-def test_search_when_backend_library_absent_then_failure_names_extra(engine: str, module: str, extra: str) -> None:
-    code = (
-        "import asyncio, sys\n"
-        f"sys.modules[{module!r}] = None\n"
-        "from twat_search.web.api import search_detailed\n"
-        "from twat_search.web.config import Config\n"
-        f"response = asyncio.run(search_detailed('q', engines=[{engine!r}], config=Config()))\n"
-        "print(response.failures[0].message)\n"
-    )
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False)
-
-    assert result.returncode == 0, result.stderr
-    assert f"twat-search[{extra}]" in result.stdout
+async def test_search_when_backend_library_absent_then_failure_names_extra(
+    engine: str, module: str, extra: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(sys.modules, module, None)
+    response = await search_detailed("q", engines=[engine], config=Config())
+    assert f"twat-search[{extra}]" in response.failures[0].message
 
 
-def test_cli_json_when_backend_library_absent_then_output_is_parsable() -> None:
-    code = (
-        "import sys\n"
-        "sys.modules['duckduckgo_search'] = None\n"
-        "sys.argv = ['twat-search', 'web', 'q', 'q', '-e', 'duckduckgo', '--explain', '--json']\n"
-        "from twat_search.__main__ import main\n"
-        "main()\n"
-    )
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False)
-
-    assert "twat-search[duckduckgo]" in json.dumps(json.loads(result.stdout)), result.stdout
+def test_cli_json_when_backend_library_absent_then_output_is_parsable(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setitem(sys.modules, "duckduckgo_search", None)
+    monkeypatch.setattr(sys, "argv", ["twat-search", "web", "q", "q", "-e", "duckduckgo", "--explain", "--json"])
+    with patch.object(SearchCLI, "_configure_logging"):
+        main()
+    assert "twat-search[duckduckgo]" in json.dumps(json.loads(capsys.readouterr().out))
 
 
-def test_flat_search_when_backend_library_absent_then_error_names_extra() -> None:
-    code = (
-        "import asyncio, sys\n"
-        "sys.modules['duckduckgo_search'] = None\n"
-        "from twat_search.web.api import search\n"
-        "from twat_search.web.config import Config\n"
-        "asyncio.run(search('q', engines=['duckduckgo'], config=Config()))\n"
-    )
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False)
-
-    assert "SearchError" in result.stderr
-    assert "twat-search[duckduckgo]" in result.stderr
+async def test_flat_search_when_backend_library_absent_then_error_names_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "duckduckgo_search", None)
+    with pytest.raises(SearchError, match=r"twat-search\[duckduckgo\]"):
+        await search("q", engines=["duckduckgo"], config=Config())

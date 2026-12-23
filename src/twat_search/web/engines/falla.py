@@ -11,6 +11,8 @@ embedded scraper implementation internally.
 """
 
 import logging
+import sys
+from importlib.util import find_spec
 from typing import Any, ClassVar
 
 from pydantic import HttpUrl
@@ -33,6 +35,10 @@ from twat_search.web.engines.lib_falla.core import (
 from twat_search.web.exceptions import EngineError
 from twat_search.web.models import SearchResult
 from twat_search.web.browser_transport import BrowserChallengeError
+
+if not sys.modules.get("playwright") and find_spec("playwright") is None:
+    msg = "Install twat-search[falla] to use browser engines"
+    raise ImportError(msg)
 
 logger = logging.getLogger(__name__)
 

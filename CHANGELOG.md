@@ -22,9 +22,11 @@ All notable changes to this project will be documented in this file.
 
 - An engine whose optional library is missing now fails with the extra to install, not
   "not found" or an empty result.
-- `web q --json`, `--explain`, `providers`, `routes`, `doctor` and `fetch` no longer wrap JSON to
-  the terminal width, which produced unparsable output.
-
+- `web q --json`, `web q --json --explain` and `web info --json` no longer wrap JSON at the terminal width.
+  Search errors and verbose logs go to stderr so stdout stays parseable.
+- API failures and retries omit credentials. Search diagnostics omit proxy credentials and secret parameters.
+- Fire accepts case-insensitive `true` and `false` for boolean flags and rejects invalid values before dispatch.
+- Browser evidence files refuse to overwrite existing files.
 - Importing the package no longer fails with `twat-cache` 3, and no longer needs the undeclared `loguru`.
 - Missing optional search backends no longer print messages on stderr at import.
 

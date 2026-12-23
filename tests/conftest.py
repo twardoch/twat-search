@@ -9,11 +9,48 @@ This module provides fixtures and configuration for pytest.
 from __future__ import annotations
 
 import os
+import socket
+import sys
+from types import ModuleType
+from typing import TYPE_CHECKING
+from unittest.mock import MagicMock
 
 import pytest
 from pytest import MonkeyPatch
+
 from twat_search.web.engines.base import SearchEngine, register_engine
 from twat_search.web.provider_catalog import list_provider_metadata
+
+if TYPE_CHECKING:
+    from twat_search.web.engines.lib_falla.core.duckduckgo import DuckDuckGo
+
+
+@pytest.fixture
+def playwright_factory(monkeypatch: MonkeyPatch) -> MagicMock:
+    """Ensure browser tests never launch Playwright, even if installed."""
+    factory = MagicMock()
+    monkeypatch.setitem(sys.modules, "playwright", ModuleType("playwright"))
+    monkeypatch.setitem(sys.modules, "playwright.async_api", MagicMock(async_playwright=factory))
+    return factory
+
+
+@pytest.fixture
+def duckduckgo(playwright_factory: MagicMock) -> DuckDuckGo:
+    from twat_search.web.engines.lib_falla.core.duckduckgo import DuckDuckGo  # noqa: PLC0415
+
+    return DuckDuckGo()
+
+
+@pytest.fixture(autouse=True)
+def block_network(monkeypatch: MonkeyPatch) -> None:
+    """Fail before DNS or a connection if a test misses a transport mock."""
+
+    def blocked(*args: object, **kwargs: object) -> None:
+        pytest.fail("Tests must mock network access")
+
+    monkeypatch.setattr(socket, "getaddrinfo", blocked)
+    monkeypatch.setattr(socket.socket, "connect", blocked)
+    monkeypatch.setattr(socket.socket, "connect_ex", blocked)
 
 
 @pytest.fixture(autouse=True)

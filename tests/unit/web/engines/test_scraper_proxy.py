@@ -40,8 +40,6 @@ async def test_duckduckgo_uses_shared_proxy_url(monkeypatch: pytest.MonkeyPatch)
 
     from twat_search.web.engines.duckduckgo import DuckDuckGoSearchEngine  # noqa: PLC0415
 
-    monkeypatch.setattr("twat_search.web.engines.duckduckgo.DDGS", FakeDDGS)
-
     engine = DuckDuckGoSearchEngine(
         EngineConfig(enabled=True),
         num_results=1,

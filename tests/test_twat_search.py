@@ -1,12 +1,16 @@
+# this_file: tests/test_twat_search.py
 """Smoke tests for the twat_search package contract."""
 
 from __future__ import annotations
 
-import subprocess
+import runpy
 import sys
 from importlib import metadata
 
+import pytest
+
 import twat_search
+from twat_search.web.cli import SearchCLI
 
 
 def test_version() -> None:
@@ -32,15 +36,15 @@ def test_installed_entry_points() -> None:
     assert plugins["search"] == "twat_search"
 
 
-def test_python_module_help_smoke() -> None:
-    """`python -m twat_search --help` reaches the Fire CLI."""
-    result = subprocess.run(
-        [sys.executable, "-m", "twat_search", "--help"],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0
-    help_text = result.stdout + result.stderr
+def test_python_module_help_smoke(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Execute the module entry point without launching a subprocess."""
+    monkeypatch.setattr(sys, "argv", ["twat-search", "--help"])
+    monkeypatch.delitem(sys.modules, "twat_search.__main__", raising=False)
+    monkeypatch.setattr(SearchCLI, "_configure_logging", lambda self: None)
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_module("twat_search", run_name="__main__")
+    assert exc.value.code == 0
+    out, err = capsys.readouterr()
+    help_text = out + err
     assert "twat-search" in help_text
     assert "version" in help_text

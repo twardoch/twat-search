@@ -242,7 +242,7 @@ class GoogleScraperEngine(SearchEngine):
         logger.debug(
             f"Using num_results={self.num_results}, language={self.language}, "
             f"region={self.region}, safe={self.safe}, sleep_interval={self.sleep_interval}, "
-            f"ssl_verify={self.ssl_verify}, proxy={self.proxy}, unique={self.unique}",
+            f"ssl_verify={self.ssl_verify}, proxy={bool(self.proxy)}, unique={self.unique}",
         )
 
         try:

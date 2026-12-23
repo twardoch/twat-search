@@ -184,6 +184,15 @@ twat-search web q "Python programming" -e brave,duckduckgo
 twat-search web q "future of tech" --json
 ```
 
+## The Caching Strategy
+
+Using the `twat-cache` framework, searches can be cached to reduce API calls and improve response times:
+
+```python
+# @ucache(maxsize=1000, ttl=3600)  # Cache 1000 searches for 1 hour
+# Currently commented out, but ready for deployment
+```
+
 ## The Modern Python Stack
 
 The project showcases modern Python development practices:

@@ -6,6 +6,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+from contextvars import ContextVar
+from http import HTTPStatus
 from typing import Any
 
 import httpx
@@ -13,6 +15,10 @@ import httpx
 from twat_search.web.exceptions import EngineError
 
 logger = logging.getLogger(__name__)
+
+# HTTPX logs the full URL at INFO. Suppress only this transport's requests.
+_api_request = ContextVar("twat_search_api_request", default=False)
+logging.getLogger("httpx").addFilter(lambda record: not _api_request.get())
 
 # List of user agents to rotate for scrapers and unofficial API endpoints.
 USER_AGENTS = [
@@ -45,7 +51,7 @@ async def execute_api_request(
         request_headers["User-Agent"] = random.choice(USER_AGENTS)
 
     delay = retry_delay
-    last_error: httpx.RequestError | httpx.HTTPStatusError | None = None
+    last_error = "Unknown error occurred during HTTP request"
 
     for attempt in range(1, retries + 2):
         try:
@@ -57,17 +63,26 @@ async def execute_api_request(
                 client_kwargs["proxy"] = proxy_url
 
             async with httpx.AsyncClient(**client_kwargs) as client:
-                response = await client.request(
-                    method=method,
-                    url=url,
-                    headers=request_headers,
-                    params=params,
-                    json=json_data,
-                )
+                token = _api_request.set(True)
+                try:
+                    response = await client.request(
+                        method=method,
+                        url=url,
+                        headers=request_headers,
+                        params=params,
+                        json=json_data,
+                    )
+                finally:
+                    _api_request.reset(token)
                 response.raise_for_status()
                 return response
         except (httpx.RequestError, httpx.HTTPStatusError) as exc:
-            last_error = exc
+            # Both exception messages and their chains can contain credentials.
+            last_error = type(exc).__name__
+            if isinstance(exc, httpx.HTTPStatusError):
+                status = exc.response.status_code
+                phrase = HTTPStatus(status).phrase if status in HTTPStatus else ""
+                last_error = f"HTTP {status} {phrase}".rstrip()
             if attempt > retries:
                 break
 
@@ -77,14 +92,11 @@ async def execute_api_request(
                 attempt,
                 retries + 1,
                 actual_delay,
-                exc,
+                last_error,
             )
 
             await asyncio.sleep(actual_delay)
             delay *= 2
 
-    if last_error is None:
-        last_error = httpx.RequestError("Unknown error occurred during HTTP request")
-
     msg = f"HTTP request failed after {retries + 1} attempts: {last_error}"
-    raise EngineError(engine_code, msg) from last_error
+    raise EngineError(engine_code, msg) from None
