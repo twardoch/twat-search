@@ -49,3 +49,6 @@ llms.txt
 
 # This repository
 /.cursor/
+
+# Libraries are tested against current releases
+uv.lock
