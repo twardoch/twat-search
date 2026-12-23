@@ -25,6 +25,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Web commands display queries and provider text literally, including tags such as
+  `[/url]`. Direct searches prepare the heading before contacting the provider
+  and print it only on success.
 - Direct engine commands now report failures on stderr and exit 1 in every output
   mode. Standard output stays empty except for `[]` in JSON mode.
 - Browser challenge details retain published evidence paths and report write

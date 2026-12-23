@@ -21,9 +21,9 @@ from typing import TYPE_CHECKING, Any, Never
 
 import httpx
 from rich.console import Console
-from rich.markup import escape
 from rich.logging import RichHandler
 from rich.table import Table
+from rich.text import Text
 from twat.common.cli import run_cli
 
 from twat_search.web.api import search, search_detailed
@@ -59,8 +59,9 @@ class CustomJSONEncoder(json_lib.JSONEncoder):
             return str(o)
 
 
-# Set up console
-console = Console()
+# Queries and provider data are literal, including strings in table cells.
+console = Console(markup=False, emoji=False)
+error_console = Console(stderr=True, markup=False, emoji=False)
 
 
 class SearchCLI:
@@ -73,9 +74,9 @@ class SearchCLI:
 
     def __init__(self) -> None:
         self.logger = logging.getLogger("twat_search.cli")
-        self.log_handler = RichHandler(console=Console(stderr=True), rich_tracebacks=True)
+        self.log_handler = RichHandler(console=error_console, rich_tracebacks=True)
         self._configure_logging()
-        self.console = Console()
+        self.console = console
 
         available_engines = get_available_engines()
         missing_engines = [engine for engine in ALL_POSSIBLE_ENGINES if engine not in available_engines]
@@ -271,13 +272,14 @@ class SearchCLI:
             friendly = ENGINE_FRIENDLY_NAMES.get(engine, engine)
 
         try:
+            heading = None if json or plain else Text.assemble((f"Searching {friendly}", "bold"), f": {query}")
             results = await engine_func(query=query, **params)
             processed_results = _process_results(results)
             if json:
                 _display_json_results(processed_results)
                 return []
-            if not plain:
-                self.console.print(f"[bold]Searching {friendly}[/bold]: {query}")
+            if heading is not None:
+                self.console.print(heading)
             _display_results(processed_results, verbose, plain)
             return processed_results
         except Exception as e:
@@ -433,9 +435,7 @@ class SearchCLI:
                 ),
             )
         else:
-            with self.console.status(
-                f"[bold green]Searching for '{query}'...[/bold green]",
-            ):
+            with self.console.status(Text(f"Searching for '{query}'...", style="bold green")):
                 results = asyncio.run(
                     self._run_search(
                         query,
@@ -531,15 +531,11 @@ class SearchCLI:
                 "✅" if api_key_required else "❌",
             )
         self.console.print(table)
-        self.console.print(
-            "\n[italic]Run 'info ENGINE_NAME' for more details about a specific engine.[/italic]",
-        )
+        self.console.print("\nRun 'info ENGINE_NAME' for more details about a specific engine.", style="italic")
 
     def _show_engine_details(self, engine_name: str, config: Config) -> None:
         if engine_name not in config.engines:
-            self.console.print(
-                f"[bold red]Engine '{engine_name}' not found![/bold red]",
-            )
+            self.console.print(f"Engine '{engine_name}' not found!", style="bold red")
             self.console.print("\nAvailable engines:")
             for name in config.engines:
                 self.console.print(f"- {name}")
@@ -559,23 +555,15 @@ class SearchCLI:
                 else ENGINE_FRIENDLY_NAMES.get(engine_name, engine_name)
             )
 
-            self.console.print(
-                f"\n[bold cyan]🔍 Engine: {friendly_name}[/bold cyan]",
-            )
-            self.console.print(
-                f"[bold]Enabled:[/bold] {'✅' if engine_config.enabled else '❌'}",
-            )
-            self.console.print(
-                f"[bold]API Key Required:[/bold] {'✅' if api_key_required else '❌'}",
-            )
+            self.console.print(f"\n🔍 Engine: {friendly_name}", style="bold cyan")
+            self.console.print(Text("Enabled:", style="bold"), "✅" if engine_config.enabled else "❌")
+            self.console.print(Text("API Key Required:", style="bold"), "✅" if api_key_required else "❌")
             if engine_class and hasattr(engine_class, "env_api_key_names"):
-                self.console.print(
-                    "\n[bold]API Key Environment Variables:[/bold]",
-                )
+                self.console.print("\nAPI Key Environment Variables:", style="bold")
                 for env_name in engine_class.env_api_key_names:
                     value_status = "✅" if os.environ.get(env_name) else "❌"
                     self.console.print(f"  {env_name}: {value_status}")
-            self.console.print("\n[bold]Default Parameters:[/bold]")
+            self.console.print("\nDefault Parameters:", style="bold")
             if engine_config.default_params:
                 for param, value in engine_config.default_params.items():
                     self.console.print(f"  {param}: {value}")
@@ -589,24 +577,16 @@ class SearchCLI:
                 if hasattr(engine_module, function_name):
                     func = getattr(engine_module, function_name)
                     doc_summary = func.__doc__.strip().split("\n")[0] if func.__doc__ else "No docstring"
-                    self.console.print("\n[bold]Function Interface:[/bold]")
-                    self.console.print(
-                        f"  [green]{function_name}()[/green] - {doc_summary}",
-                    )
-                    self.console.print("\n[bold]Example Usage:[/bold]")
-                    self.console.print(
-                        f"  [italic]from {module_name} import {function_name}[/italic]",
-                    )
-                    self.console.print(
-                        f'  [italic]results = await {function_name}("your search query")[/italic]',
-                    )
+                    self.console.print("\nFunction Interface:", style="bold")
+                    self.console.print(Text(f"  {function_name}()", style="green"), "-", doc_summary)
+                    self.console.print("\nExample Usage:", style="bold")
+                    self.console.print(f"  from {module_name} import {function_name}", style="italic")
+                    self.console.print(f'  results = await {function_name}("your search query")', style="italic")
             except (ImportError, AttributeError, IndexError):
                 pass
         except (ImportError, AttributeError) as e:
-            self.console.print(
-                f"[bold yellow]Could not load detailed engine information: {e}[/bold yellow]",
-            )
-            self.console.print("\n[bold]Basic Configuration:[/bold]")
+            self.console.print(f"Could not load detailed engine information: {e}", style="bold yellow")
+            self.console.print("\nBasic Configuration:", style="bold")
             self.console.print(
                 f"Enabled: {'✅' if engine_config.enabled else '❌'}",
             )
@@ -1684,7 +1664,7 @@ def _display_results(
     if not processed_results:
         if plain:
             return
-        console.print("[bold red]No results found![/bold red]")
+        console.print("No results found!", style="bold red")
         return
 
     if plain:
@@ -1737,8 +1717,8 @@ def _display_errors(error_messages: list[str]) -> None:
     table = Table(title="❌ Search Errors")
     table.add_column("Error", style="red")
     for error in error_messages:
-        table.add_row(escape(error))  # keep "[extra]" from being read as markup
-    Console(stderr=True).print(table)
+        table.add_row(error)
+    error_console.print(table)
 
 
 def _display_json_results(processed_results: list[dict[str, Any]]) -> None:

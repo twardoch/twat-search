@@ -22,6 +22,25 @@ def command(monkeypatch: pytest.MonkeyPatch) -> cli.SearchCLI:
     return cli.SearchCLI()
 
 
+@pytest.mark.parametrize("verb", ["brave", "q"])
+def test_literal_search_query(
+    command: cli.SearchCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], verb: str
+) -> None:
+    query = "how to close [/url] in BBCode"
+    url = "https://example.org/"
+    search = AsyncMock(return_value=[Mock(source="brave", url=url, title="BBCode", snippet="")])
+    monkeypatch.setattr(cli, "get_engine_function", lambda engine: search)
+    monkeypatch.setattr(cli, "search", search)
+    monkeypatch.setattr("sys.argv", ["twat-search-web", verb, query])
+    cli.main()
+    search.assert_awaited_once()
+    assert search.await_args.kwargs["query"] == query
+    out = capsys.readouterr().out
+    assert url in out
+    if verb == "brave":
+        assert query in out
+
+
 @pytest.mark.parametrize("flags", [[], ["--plain"], ["--json"]])
 @pytest.mark.parametrize(
     ("engine", "diagnostic"),
@@ -169,3 +188,32 @@ def test_fetch_page_cli(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureF
     fetch_page.main()
     fetch.assert_awaited_once_with("https://example.org", "body")
     assert capsys.readouterr().out.strip() == fetch.return_value
+
+
+@pytest.mark.parametrize("flags", [[], ["--verbose"], ["--plain"]])
+def test_literal_provider_result(
+    command: cli.SearchCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], flags: list[str]
+) -> None:
+    url = "https://example.org/[/url]"
+    result = Mock(source="[b]web[/b]", url=url, title="[/url]", snippet="")
+    search = AsyncMock(return_value=[result])
+    monkeypatch.setattr(cli, "get_engine_function", lambda engine: search)
+    monkeypatch.setattr("sys.argv", ["twat-search-web", "brave", "fonts", *flags])
+    cli.main()
+    out = capsys.readouterr().out
+    assert url in out
+    if "--plain" not in flags:
+        assert result.source in out
+    if "--verbose" in flags:
+        assert result.title in out
+
+
+def test_literal_unknown_engine(command: cli.SearchCLI, capsys: pytest.CaptureFixture[str]) -> None:
+    command.info("unknown[/url]")
+    assert "unknown[/url]" in capsys.readouterr().out
+
+
+def test_literal_diagnostic(capsys: pytest.CaptureFixture[str]) -> None:
+    message = "error [extra] :smile:"
+    cli._display_errors([message])
+    assert message in capsys.readouterr().err
