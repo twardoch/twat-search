@@ -90,6 +90,7 @@ The engine discovery system in `engines/__init__.py` became a thing of beauty:
 # A self-aware import system that gracefully handles missing dependencies
 try:
     from twat_search.web.engines.brave import BraveSearchEngine, brave
+
     available_engine_functions["brave"] = brave
 except ImportError:
     # No Brave API key? No problem. The show must go on.
@@ -102,20 +103,12 @@ Managing configuration for dozens of search engines with varying requirements be
 
 ```python
 # Environment variables for the masses
-BRAVE_API_KEY="your_key_here"
-BRAVE_ENABLED=true
-BRAVE_DEFAULT_PARAMS='{"count": 10, "safesearch": "moderate"}'
+BRAVE_API_KEY = "your_key_here"
+BRAVE_ENABLED = true
+BRAVE_DEFAULT_PARAMS = '{"count": 10, "safesearch": "moderate"}'
 
 # Programmatic configuration for the elite
-config = Config(
-    engines={
-        "brave": EngineConfig(
-            enabled=True,
-            api_key="runtime_override",
-            default_params={"count": 5}
-        )
-    }
-)
+config = Config(engines={"brave": EngineConfig(enabled=True, api_key="runtime_override", default_params={"count": 5})})
 ```
 
 ## The Async Revolution
@@ -189,15 +182,6 @@ twat-search web q "Python programming" -e brave,duckduckgo
 
 # JSON output for the machines
 twat-search web q "future of tech" --json
-```
-
-## The Caching Strategy
-
-Using the `twat-cache` framework, searches can be cached to reduce API calls and improve response times:
-
-```python
-# @ucache(maxsize=1000, ttl=3600)  # Cache 1000 searches for 1 hour
-# Currently commented out, but ready for deployment
 ```
 
 ## The Modern Python Stack

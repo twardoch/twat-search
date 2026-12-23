@@ -314,3 +314,12 @@ x86/
 
 # Local coding-agent session files
 /ruvector.db*
+
+# Agent debris
+.sisyphus/
+.omc/
+llms.txt
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+AGENTS.override.md
