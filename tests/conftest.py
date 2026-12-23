@@ -8,9 +8,11 @@ This module provides fixtures and configuration for pytest.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import socket
 import sys
+import threading
 from types import ModuleType
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
@@ -47,9 +49,30 @@ def block_network(monkeypatch: MonkeyPatch) -> None:
     def blocked(*args: object, **kwargs: object) -> None:
         pytest.fail("Tests must mock network access")
 
+    # Windows has no native socketpair: asyncio opens every event loop with a
+    # loopback pair. Only connections made inside socketpair() are let through.
+    connect, socketpair = socket.socket.connect, socket.socketpair
+    pairing = threading.local()
+
+    def connect_pair(sock: socket.socket, address: object) -> None:
+        if not getattr(pairing, "active", False):
+            blocked()
+        connect(sock, address)
+
+    def make_pair(*args: object, **kwargs: object) -> tuple[socket.socket, socket.socket]:
+        pairing.active = True
+        try:
+            return socketpair(*args, **kwargs)
+        finally:
+            pairing.active = False
+
     monkeypatch.setattr(socket, "getaddrinfo", blocked)
-    monkeypatch.setattr(socket.socket, "connect", blocked)
+    monkeypatch.setattr(socket, "socketpair", make_pair)
+    monkeypatch.setattr(socket.socket, "connect", connect_pair)
     monkeypatch.setattr(socket.socket, "connect_ex", blocked)
+    if sys.platform == "win32":
+        # The default Windows event loop connects without calling socket.connect.
+        monkeypatch.setattr(asyncio.IocpProactor, "connect", blocked)
 
 
 @pytest.fixture(autouse=True)
