@@ -6,6 +6,17 @@ this_file: CHANGELOG.md
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+## [3.0.1] - 2026-12-24
+
+### Documentation
+
+- The code is the same as in the previous version.
+- The tests run on Windows as well as Linux and macOS.
+- `AGENTS.md` describes the layout, rules, checks and release of this package.
+- Finished and outdated entries are gone from the planning files.
+
 ## [3.0.0]
 
 ### Breaking
@@ -48,7 +59,7 @@ All notable changes to this project will be documented in this file.
 - Importing the package no longer fails with `twat-cache` 3, and no longer needs the undeclared `loguru`.
 - Missing optional search backends no longer print messages on stderr at import.
 
-## Unreleased Changes
+## Before 3.0.0
 
 ### Fixed
 
